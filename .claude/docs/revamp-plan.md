@@ -19,6 +19,10 @@ Bug IDs (A1, B2, C13, H2, …) refer to [bugs.md](bugs.md); datasets to [test-da
 | D15 | **metaG assembler**: metaSPAdes on the group's concatenated PE reads; **automatic MEGAHIT** for SE/mixed groups (Mock16); `--metag_assembler megahit` to force it. |
 | D16 | **Bakta DB**: download `light` by default; `--bakta_db <path>` overrides; the resolved path is **remembered** for the next run (design in 1c). |
 | T | **Testing = unit tests + IsoQuant-style pipeline regression** (per-dataset YAML configs with baselines, weekly self-hosted runs on `/abga`). Design: [testing.md](testing.md). |
+| D10 | **Thin wrapper flags** `--genome/--transcriptome/--dna_reads/--rna_reads` build a one-group samplesheet (each read pair = one sample); mutually exclusive with `--input`; the generated samplesheet is saved to `pipeline_info/`. |
+| D2 | **Seqera Containers** (community.wave.seqera.io) for metaGT's own helper modules, built from each module's `environment.yml`; nf-core modules keep their own containers. |
+| D8 | **Aim for nf-core inclusion** (future nf-core/metagt). Prokaryote-focused; positioned as the metagenome-guided complement to nf-core/metatdenovo. Implications below. |
+| D18 | Tier 2/3 CI on the IsoQuant host as a **second self-hosted runner, label `metagt`**. |
 
 ## Guiding principles
 
@@ -139,6 +143,29 @@ genomic misassemblies not worse than Table 2; higher precision than baseline; al
 orientation. The count matrix correlates with truth for all samples. Mock16 (single-end), HumanGut and Rumen run
 end-to-end, with completeness ≥ paper and Rumen/HumanGut Spearman vs featureCounts ≥ 0.98. Runtime ≤ baseline.
 
+## nf-core inclusion (D8): implications and checklist
+
+Developed under `ablab/metaGT` to nf-core standards; transferred to the nf-core org after acceptance.
+- [ ] **Propose early.** nf-core new-pipeline proposal (proposals repo issue + `#new-pipelines` Slack). The core team
+      may ask to merge with nf-core/metatdenovo instead. Lead with the niche: metagenome-guided correction, plus
+      evidence from the paper and the v1 benchmarks. → **D19 (timing)**.
+- [ ] Template **with** nf-core features (`nf-core pipelines create`, name `metagt`), `nf-core pipelines lint` clean,
+      `dev` branch for development and `main`/`master` for releases, TEMPLATE-branch syncs.
+- [ ] License MIT ✓ (already). Contributors/credits in `CITATIONS.md`, `README`.
+- [ ] Use **nf-core/modules** wherever they exist (spades, megahit, bakta, salmon, mmseqs, minimap2, samtools, fastp,
+      fastqc, multiqc). Contribute generic new ones upstream. Keep metaGT-specific logic as local modules with
+      Seqera containers (D2).
+- [ ] Test data: the `test` profile's few-MB dataset goes to **nf-core/test-datasets** (branch `metagt`), not the repo.
+      A **`test_full`** profile for the AWS megatests uses the Zenodo Simple7 (or Medium20) data, which is public.
+- [ ] Docs in nf-core format: `docs/usage.md`, `docs/output.md`, schema-driven parameter docs, MultiQC report.
+- [ ] Review risks to settle before proposing:
+  - **Bakta DB "remember path" (D16)** writes to `~/.metagt/settings.yml`. nf-core pipelines normally take DB paths
+    as params (`--bakta_db`), download into `outdir` on request (`--save_db`), and expect users to persist params via
+    `-params-file` or a personal config. Writing to `$HOME` is likely to be challenged. → **D20**.
+  - **Shortcut flags (D10)**: nf-core strongly prefers a single `--input` samplesheet; reviewers may ask to drop them.
+  - **Self-hosted regression CI** (testing.md Tier 2/3) can't run in the nf-core org on the `/abga` runner. It stays
+    in the `ablab` fork/mirror. nf-core CI = lint + nf-test on hosted runners + AWS `test_full`.
+
 ## Phase 2: v2.x follow-ups
 - [ ] Hybrid / long-read assembly (issue #1), using the ONT/PacBio sets of the lab sims.
 - [ ] Catalogue functional annotation beyond Bakta products (eggNOG-mapper / InterProScan; cf. `metaT/interpro/`).
@@ -151,7 +178,5 @@ end-to-end, with completeness ≥ paper and Rumen/HumanGut Spearman vs featureCo
 
 | ID | Question | Recommendation |
 |---|---|---|
-| D2 | Containers: biocontainers per tool vs Wave/Seqera-built from module env files | nf-core module defaults (biocontainers); Wave or mulled image only for the Python helpers |
-| D8 | Scope / positioning vs nf-core/metatdenovo | Prokaryote-focused "metagenome-guided" pipeline, stated explicitly |
-| D18 | Self-hosted runner for Tier 2/3 (reuse IsoQuant's machine/label or a dedicated one) and cadence for large datasets | see testing.md |
-| D10 | Keep `--genome/--transcriptome/--reads` shortcuts besides `--input`? | Yes, thin wrappers building a one-group samplesheet (eases v1 → v2 migration) |
+| D19 | When to file the nf-core new-pipeline proposal: now (before v2 code) or after a working v2 with benchmarks? | Now, as a short proposal citing the paper. It surfaces any "merge into metatdenovo" push-back before we invest, and reviewers' input shapes the design |
+| D20 | Bakta DB "remember path" (D16) vs nf-core conventions | Keep the default `light` download, but cache it in a Nextflow-managed place (`storeDir` under a `--db_cache` param) and drop the `$HOME` settings file; document `-params-file` for persisting `--bakta_db` |

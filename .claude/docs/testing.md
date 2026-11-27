@@ -64,6 +64,13 @@ Decided 2026-11-27: unit tests + pipeline regression testing in the style of Iso
 `Unit_tests.yml` (hosted) · `Short_runs.yml` (self-hosted) · `<Dataset>.yml` × 8 (self-hosted, weekly) ·
 `Data_integrity.yml` (weekly deep verify) · `Release_draft.yml`.
 
-## Open questions (see revamp-plan.md)
-- D18: which self-hosted runner (reuse the IsoQuant machine/label or a dedicated `metagt` label), and how often
-  the large datasets (Rumen, Complex32) run.
+## Runner (D18, decided)
+Second self-hosted runner on the IsoQuant host, label **`metagt`** (own queue; per-workflow `concurrency`).
+Small and medium datasets run weekly (skipped without commits). Complex32 and Rumen run weekly only if pipeline code
+(not just docs) changed since their last run.
+
+## nf-core CI (D8)
+On top of the above, nf-core inclusion requires: `nf-core pipelines lint`, nf-test pipeline tests on GitHub-hosted
+runners with the `test` profile (data in nf-core/test-datasets), and an AWS megatests `test_full` run per release
+(Zenodo Simple7/Medium20). After transfer to the nf-core org, Tier 2/3 (self-hosted, `/abga`) keep running from the
+`ablab` mirror.
