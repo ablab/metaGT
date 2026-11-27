@@ -86,6 +86,25 @@ expression is unknown. **Reference genomes not yet located** (PRJNA573690 / the 
 * **Quantification (Rumen; "SnailGut" in the paper)**: Spearman vs the original study's Prodigal + Salmon counts and vs
   Prodigal + minimap2 + featureCounts (paper: ρ > 0.98).
 
+### Evaluator validation (2026-11-28)
+`tests/github/metagt_eval.py capture` (minimap2 `-ax map-pb` to expressed transcripts, ≥ 95% single-alignment coverage),
+run on the paper-era SAMs in `metaGT_analysis/`, **reproduces Table 2 exactly**: Simple7 16,132/1,670/75.8% and
+15,511/1,628/79.0%; Medium20 51,736/11,360/50.4% and 45,620/9,999/59.4%; Complex32 90,883/8,656/50.0% (paper 50.1)
+and 72,148/5,950/58.7%. The paper-era assemblies were rebuilt from those SAMs into `/abga/work/andreyp/ci_metagt/paper_assemblies/`.
+The **genomic misassembly** numbers could **not** be reproduced: our definition gives Simple7 rnaSPAdes 8 / MetaGT 0 with
+map-pb (paper: 7 / 5) and 2 / 0 with asm20. The paper's exact procedure is unknown, so we report it with our
+definition and do not compare against Table 2.
+Input read counts on `/abga` match Table 1 exactly: Simple7 5.00M/10M, Medium20 5.77M/10M, Complex32 7.30M/10M pairs.
+
+### Mock16 references (found 2026-11-28)
+The paper's Mock16 truth set is `metaT/interpro/mock.expressed_transcripts_rep_seq.fasta` (24,507 CDS, NCBI `lcl|<acc>_cds_…`
+headers). Its accessions resolve to 16 GenBank assemblies (several are proxy strains of the Ternus et al. isolates),
+downloaded with GFF to `/abga/work/andreyp/ci_metagt/data/refs/Mock16/` (`mock16_assemblies.tsv`). Members:
+C. matruchotii ATCC 14266, S. epidermidis ATCC 12228, L. gasseri ATCC 33323, E. coli W, S. pyogenes ATCC 19615,
+K. pneumoniae AR_0139, E. hormaechei AR_0365, P. aeruginosa AR_0230, K. aerogenes AR_0161, S. aureus AR_0219,
+C. acnes FDAARGOS_503, M. luteus ATCC 4698, B. linens ATCC 9172, E. faecium E8927, C. difficile 1470 (only 15 CDS in the
+truth set), A. baumannii R7. Real reads are under `/abga/work/andreyp/ci_metagt/data/real/{Mock16,HumanGut,Rumen}/` (ENA, md5-checked).
+
 ### Paper Table 2 (targets for v2 to match or beat)
 
 | Dataset | Tool | # seqs | # unaligned | Captured % | Misasm rnaQUAST | Misasm genomic |

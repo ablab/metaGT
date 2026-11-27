@@ -36,6 +36,7 @@ in tool source code · **[code]** from reading the code (not executed).
 | B6 | 🟠 | Single-end reads are accepted but broken. `meta.single_end` is never set, so the `!meta.single_end` filter in both subworkflows passes everything. SPAdes then gets `-2 null`, and kallisto lacks `--single -l -s`. | main.nf:117,135; subworkflows; kallisto.nf:44 | [code] |
 | B7 | 🟡 | Inconsistent precedence: `--transcriptome` beats `--rna_reads`, but `--dna_reads` beats `--genome`. A provided `--genome` is ignored if reads are also given. | main.nf:120-147 | [code] |
 | B8 | 🟡 | The empty-assembly filter (`ch_scaffolds`) is computed but the unfiltered channel is emitted, in both subworkflows. | assembly_*.nf:18-25 | [code] |
+| B9 | 🟡 | FASTQC symlinks inputs as `${prefix}_{1,2}.fastq.gz` regardless of compression, so FastQC fails on **uncompressed** FASTQ. In v1 this failure stops the whole pipeline (`errorStrategy` 'finish'). | fastqc/main.nf:41-43 | [run] Simple7 baseline: metaG `.fastq` failed, metaT `.fq.gz` passed |
 
 ## C. Algorithm / scientific correctness
 
@@ -72,6 +73,7 @@ in tool source code · **[code]** from reading the code (not executed).
 | E4 | 🟠 | **`--yaml` is broken (issue #6).** `parse_yaml.py` has its shebang on line 2, so it is not executable. PyYAML is not in the env (`anaconda::yaml` is libyaml). Paired libraries are emitted as L1 L2 … R1 R2, which mis-pairs kallisto input for >1 library. Single reads get mixed in. YAML-listed files are not staged, so it only works with absolute paths on a shared FS (no containers or cloud). `params.yaml` is undeclared and undocumented. | bin/parse_yaml.py; fastqc/kallisto/spades modules | [run] env lacks pyyaml; [code] |
 | E5 | 🟠 | No working containers: `process.container = 'metaGT:dev'` doesn't exist, so `-profile docker/singularity` fails for every local module. The README claims Docker support. | nextflow.config:48 | [code] |
 | E6 | 🟡 | Old pins: SPAdes 3.15.0 (2021; 4.x current), FastQC 0.11.9, Prokka 1.13. Unused deps in the env: markdown, pymdown-extensions, pygments. | | [run] |
+| E7 | 🔴 | `bioconda::spades=3.15.0` now resolves with Python ≥ 3.10, and SPAdes < 3.15.4 crashes on it (`AttributeError: module 'collections' has no attribute 'Hashable'`). **Every read-based v1 run fails** at assembly. Baseline workaround: same SPAdes plus `python=3.9`. | spades/main.nf:14 | [run] Simple7 baseline 2026-11-28 |
 
 ## F. UX / docs / outputs
 

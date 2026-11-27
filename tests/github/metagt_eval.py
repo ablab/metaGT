@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""metaGT benchmark assessments, following the protocol of the metaGT paper
+(Shafranskaya et al., Front. Microbiol. 2022, "Quality evaluation").
+
+Subcommands
+  capture      Map assembled sequences to the true (expressed) transcripts with `minimap2 -ax map-pb`
+               (the paper's command) and report: # sequences, # unaligned, % captured transcripts. A truth
+               transcript is captured if >= --min-cov (default 0.95) of its length is covered by a single
+               alignment. Also reports the 0.975 variant used by the old count_stats.py, and the "no extra"
+               variant (the query is also >= the threshold aligned).
+  misassembly  Map assembled sequences to reference genomes. A sequence is misassembled if its alignment parts
+               (primary + supplementary) hit different genomes, or the same genome >= --min-gap bp apart
+               (including different replicons of that genome).
+  sam2fasta    Recover query sequences (primary/unmapped records) from a minimap2 SAM. Used to rebuild the
+               paper-era assemblies from the saved analysis SAMs.
+
+Each assessment prints a JSON dict of metrics (or writes it with --out).
+Requires: minimap2 on PATH (unless --sam is given), pysam.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from collections import defaultdict
+
+import pysam
+
+
+def run_minimap2(ref, query, out_sam, threads, preset, extra=()):
+    cmd = ["minimap2", "-a", "-x", preset, "-t", str(threads), *extra, ref, query]
+    with open(out_sam, "w") as out:
+        subprocess.run(cmd, stdout=out, stderr=subprocess.DEVNULL, check=True)
+
+
+def full_query_length(aln):
+    """Query length including clipped bases (secondary records in minimap2 SAM carry no SEQ)."""
+    return aln.infer_read_length() or aln.query_length
+
+
+def assess_capture(sam_path, thresholds=(0.95, 0.975)):
+    sam = pysam.AlignmentFile(sam_path, "r")
+    ref_len = dict(zip(sam.references, sam.lengths))
+    queries, mapped = set(), set()
+    best_ref = defaultdict(float)                       # truth -> best single-alignment ref fraction
+    no_extra = {t: set() for t in thresholds}           # truth captured with query also >= t aligned
+    for a in sam:
+        queries.add(a.query_name)
+        if a.is_unmapped:
+            continue
+        mapped.add(a.query_name)
+        rlen = ref_len[a.reference_name]
+        rfrac = a.reference_length / rlen
+        if rfrac > best_ref[a.reference_name]:
+            best_ref[a.reference_name] = rfrac
+        qlen = full_query_length(a)
+        qfrac = a.query_alignment_length / qlen if qlen else 0.0
+        for t in thresholds:
+            if rfrac >= t and qfrac >= t:
+                no_extra[t].add(a.reference_name)
+    n_truth = len(ref_len)
+    res = {
+        "sequences": len(queries),
+        "unaligned": len(queries - mapped),
+        "truth_transcripts": n_truth,
+    }
+    for t in thresholds:
+        tag = ("%g" % (t * 100)).replace(".", "_")
+        cap = sum(1 for v in best_ref.values() if v >= t)
+        res["captured_%s" % tag] = cap
+        res["captured_%s_pct" % tag] = round(100.0 * cap / n_truth, 2) if n_truth else 0.0
+        res["captured_no_extra_%s_pct" % tag] = round(100.0 * len(no_extra[t]) / n_truth, 2) if n_truth else 0.0
+    return res
+
+
+def load_contig2genome(genome_files):
+    c2g = {}
+    for path in genome_files:
+        name = os.path.basename(path)
+        for suf in (".gz", ".fna", ".fasta", ".fa"):
+            name = name[: -len(suf)] if name.endswith(suf) else name
+        with pysam.FastxFile(path) as fh:
+            for rec in fh:
+                c2g[rec.name] = name
+    return c2g
+
+
+def assess_misassembly(sam_path, contig2genome, min_gap=1000):
+    sam = pysam.AlignmentFile(sam_path, "r")
+    parts = defaultdict(list)
+    queries = set()
+    for a in sam:
+        queries.add(a.query_name)
+        if a.is_unmapped or a.is_secondary:
+            continue
+        parts[a.query_name].append((a.reference_name, a.reference_start, a.reference_end))
+    mis_genomes, mis_distant = 0, 0
+    for q, ps in parts.items():
+        if len(ps) < 2:
+            continue
+        genomes = {contig2genome.get(r, r) for r, _, _ in ps}
+        if len(genomes) > 1:
+            mis_genomes += 1
+            continue
+        ps.sort(key=lambda p: (p[0], p[1]))
+        distant = False
+        for (r1, s1, e1), (r2, s2, e2) in zip(ps, ps[1:]):
+            if r1 != r2 or s2 - e1 >= min_gap or e1 - s2 >= min_gap:
+                distant = True
+                break
+        mis_distant += distant
+    return {
+        "sequences": len(queries),
+        "aligned": len(parts),
+        "misassembled": mis_genomes + mis_distant,
+        "misassembled_different_genomes": mis_genomes,
+        "misassembled_same_genome_distant": mis_distant,
+    }
+
+
+def sam2fasta(sam_path, out_fasta):
+    seen = set()
+    n = 0
+    with pysam.AlignmentFile(sam_path, "r") as sam, open(out_fasta, "w") as out:
+        for a in sam:
+            if a.is_secondary or a.is_supplementary or a.query_name in seen or not a.query_sequence:
+                continue
+            seq = a.query_sequence
+            if a.is_reverse:
+                seq = seq[::-1].translate(str.maketrans("ACGTNacgtn", "TGCANtgcan"))
+            out.write(">%s\n%s\n" % (a.query_name, seq))
+            seen.add(a.query_name)
+            n += 1
+    return n
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("capture")
+    c.add_argument("--truth", help="true (expressed) transcripts FASTA")
+    c.add_argument("--assembly", help="assembled sequences FASTA")
+    c.add_argument("--sam", help="precomputed SAM (truth as reference) instead of running minimap2")
+    c.add_argument("--preset", default="map-pb", help="minimap2 preset (paper: map-pb)")
+    m = sub.add_parser("misassembly")
+    m.add_argument("--genomes", nargs="+", help="reference genome FASTAs, one file per genome")
+    m.add_argument("--assembly")
+    m.add_argument("--sam", help="precomputed SAM against the concatenated genomes")
+    m.add_argument("--preset", default="asm20")
+    m.add_argument("--min-gap", type=int, default=1000)
+    s = sub.add_parser("sam2fasta")
+    s.add_argument("--sam", required=True)
+    s.add_argument("--out", required=True)
+    for p in (c, m):
+        p.add_argument("--threads", type=int, default=8)
+        p.add_argument("--out", help="write metrics JSON here (default: stdout)")
+        p.add_argument("--keep-sam", help="save the generated SAM here")
+    args = ap.parse_args()
+
+    if args.cmd == "sam2fasta":
+        print("%d sequences written" % sam2fasta(args.sam, args.out), file=sys.stderr)
+        return 0
+
+    with tempfile.TemporaryDirectory() as tmp:
+        sam = args.sam
+        if args.cmd == "capture":
+            if not sam:
+                sam = args.keep_sam or os.path.join(tmp, "capture.sam")
+                run_minimap2(args.truth, args.assembly, sam, args.threads, args.preset)
+            res = assess_capture(sam)
+        else:
+            c2g = load_contig2genome(args.genomes)
+            if not sam:
+                ref = os.path.join(tmp, "genomes.fa")
+                with open(ref, "w") as out:
+                    for g in args.genomes:
+                        with pysam.FastxFile(g) as fh:
+                            for rec in fh:
+                                out.write(">%s\n%s\n" % (rec.name, rec.sequence))
+                sam = args.keep_sam or os.path.join(tmp, "genomes.sam")
+                run_minimap2(ref, args.assembly, sam, args.threads, args.preset, extra=("-Y",))
+            res = assess_misassembly(sam, c2g, args.min_gap)
+    text = json.dumps(res, indent=2)
+    if args.out:
+        with open(args.out, "w") as f:
+            f.write(text + "\n")
+    else:
+        print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

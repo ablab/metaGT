@@ -1,0 +1,6 @@
+# name	dna_reads (fromFilePairs glob)	rna_reads (fromFilePairs glob)
+Simple7	/abga/work/andreyp/data/meta/metaG/simulation/base7/Illumina_R{1,2}.fastq	/abga/work/andreyp/data/meta/metaT/simualtion/Base7_2/Illumina.simulated_{1,2}.fq.gz
+Medium20	/abga/work/andreyp/data/meta/metaG/simulation/base20/Illumina_R{1,2}.fastq	/abga/work/andreyp/data/meta/metaT/simualtion/Base20_2/Illumina.simulated_{1,2}.fq.gz
+Complex32	/abga/work/andreyp/data/meta/metaG/simulation/complex35/Illumina_R{1,2}.fastq	/abga/work/andreyp/data/meta/metaT/simualtion/Complex35/Illumina.simulated_{1,2}.fq
+HumanGut	/abga/work/andreyp/ci_metagt/data/real/HumanGut/SRR5947833_{1,2}.fastq.gz	/abga/work/andreyp/ci_metagt/data/real/HumanGut/SRR5947907_{1,2}.fastq.gz
+Rumen	/abga/work/andreyp/ci_metagt/data/real/Rumen/SRR8397925_{1,2}.fastq.gz	/abga/work/andreyp/ci_metagt/data/real/Rumen/SRR8416101_{1,2}.fastq.gz
