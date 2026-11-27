@@ -17,12 +17,14 @@ Bug IDs (A1, B2, C13, H2, …) refer to [bugs.md](bugs.md); datasets to [test-da
 | D14 | The SRA IDs are right: the paper's "SnailGut" is **bovine rumen** (PRJNA448333). Called **Rumen** in our benchmarks. |
 | D11 | **Quantification = salmon selective alignment** (`--softclip`, so fragments overhanging CDS ends still count). kallisto appears only as the v1 baseline. |
 | D15 | **metaG assembler**: metaSPAdes on the group's concatenated PE reads; **automatic MEGAHIT** for SE/mixed groups (Mock16); `--metag_assembler megahit` to force it. |
-| D16 | **Bakta DB**: download `light` by default; `--bakta_db <path>` overrides; the resolved path is **remembered** for the next run (design in 1c). |
+| D16 | **Bakta DB**: download `light` by default; `--bakta_db <path>` overrides. Persistence via a **cache-dir param** (D20, design in 1c). |
 | T | **Testing = unit tests + IsoQuant-style pipeline regression** (per-dataset YAML configs with baselines, weekly self-hosted runs on `/abga`). Design: [testing.md](testing.md). |
-| D10 | **Thin wrapper flags** `--genome/--transcriptome/--dna_reads/--rna_reads` build a one-group samplesheet (each read pair = one sample); mutually exclusive with `--input`; the generated samplesheet is saved to `pipeline_info/`. |
+| D10 | **Thin wrapper flags** (kept; dropped only if nf-core review insists) `--genome/--transcriptome/--dna_reads/--rna_reads` build a one-group samplesheet (each read pair = one sample); mutually exclusive with `--input`; the generated samplesheet is saved to `pipeline_info/`. |
 | D2 | **Seqera Containers** (community.wave.seqera.io) for metaGT's own helper modules, built from each module's `environment.yml`; nf-core modules keep their own containers. |
 | D8 | **Aim for nf-core inclusion** (future nf-core/metagt). Prokaryote-focused; positioned as the metagenome-guided complement to nf-core/metatdenovo. Implications below. |
 | D18 | Tier 2/3 CI on the IsoQuant host as a **second self-hosted runner, label `metagt`**. |
+| D19 | nf-core proposal **after a working v2 alpha** with benchmark numbers. |
+| D20 | Bakta DB persistence via **`--db_cache` + storeDir** (users set it once in their own Nextflow config); no writes to `$HOME`. |
 
 ## Guiding principles
 
@@ -78,7 +80,7 @@ Bug IDs (A1, B2, C13, H2, …) refer to [bugs.md](bugs.md); datasets to [test-da
       watch memory and time on large groups. rnaSPAdes takes multiple libraries natively.
 - [ ] **Single-end support is required** (Mock16), which metaSPAdes cannot do. SE (or mixed SE/PE) metaG groups go to
       **MEGAHIT** (D15). rnaSPAdes `-s` for SE metaT; salmon SE mode (`-r`, libtype auto) (B6).
-- [ ] Drop `--yaml` (E4). Optional `--genome/--transcriptome/--reads` shortcuts → **D10**.
+- [ ] Drop `--yaml` (E4). Shortcut flags `--genome/--transcriptome/--dna_reads/--rna_reads` → one-group samplesheet, saved to `pipeline_info/` (D10).
 
 ### 1c. Modules
 - [ ] nf-core modules: `fastqc`, `fastp`, `spades` (4.x; `-m` from `task.memory`), `minimap2/align`, `samtools/*`,
@@ -87,16 +89,15 @@ Bug IDs (A1, B2, C13, H2, …) refer to [bugs.md](bugs.md); datasets to [test-da
 - [ ] **Bakta specifics** (v1.12.x): run with `--meta` (metagenome CDS prediction) and **`--keep-contig-headers`**,
       so the GFF seqids stay identical to the contig IDs in the BAM. Verify Bakta's default renaming on a real run.
       DB v6.0 sizes: `light` 1.3 GB zipped / 3.9 GB unpacked; `full` 30 / 84 GB.
-- [ ] **Bakta DB resolution (D16)**, done in a small workflow-level function before annotation:
+- [ ] **Bakta DB resolution (D16 + D20, nf-core-compatible)**:
       1. `--bakta_db <path>` given → validate (`version.json`, DB schema major version matches the pinned Bakta) → use.
-      2. else the **remembered path** from `${metagt_home}/settings.yml` (`metagt_home` = `--metagt_home` or env
-         `METAGT_HOME`, default `~/.metagt`) → validate → use. If stale or incompatible, warn and fall through.
-      3. else **download `light`** with nf-core `BAKTA_BAKTADBDOWNLOAD` into `${metagt_home}/bakta_db/v<db_version>/`
-         (`storeDir`, so it is never re-downloaded).
-      After resolving, write the path back to `settings.yml`. Use a plain YAML state file read and written by the workflow
-      (strict-syntax safe), not a Nextflow config include. Docs: on offline compute nodes set `metagt_home` to a shared FS
-      and pre-fetch with `-entry DOWNLOAD_DB` (named entry workflow) or pass `--bakta_db`. Printed in the run summary.
-      `--bakta_db_type full` is optional. Skip features we don't
+      2. else **download** (`--bakta_db_type light` default, `full` optional) with nf-core `BAKTA_BAKTADBDOWNLOAD`:
+         - if `--db_cache <dir>` is set: `storeDir "${db_cache}/bakta/<type>-v<db_version>"`, so later runs with the same
+           `db_cache` reuse it without downloading. This is the "remember" mechanism.
+         - otherwise into the work dir, published to `${outdir}/databases/` only with `--save_db`.
+      The pipeline never writes outside work/outdir/db_cache. Docs show persisting once via the user's own
+      `~/.nextflow/config` (`params.db_cache = '/shared/dbs'` or `params.bakta_db = …`) or `-params-file`. On offline
+      compute nodes: pre-fetch with `-entry DOWNLOAD_DB` or pass `--bakta_db`. The resolved DB is printed in the run summary. Skip features we don't
       use (`--skip-crispr --skip-plot --skip-ori --skip-gap …`) to save time. Large co-assemblies (Rumen 34M pairs)
       may need contig chunking + parallel Bakta + GFF merge. Benchmark runtime. Keep a per-row GFF override.
       Bonus: Bakta product names can annotate the final catalogue.
@@ -146,9 +147,10 @@ end-to-end, with completeness ≥ paper and Rumen/HumanGut Spearman vs featureCo
 ## nf-core inclusion (D8): implications and checklist
 
 Developed under `ablab/metaGT` to nf-core standards; transferred to the nf-core org after acceptance.
-- [ ] **Propose early.** nf-core new-pipeline proposal (proposals repo issue + `#new-pipelines` Slack). The core team
-      may ask to merge with nf-core/metatdenovo instead. Lead with the niche: metagenome-guided correction, plus
-      evidence from the paper and the v1 benchmarks. → **D19 (timing)**.
+- [ ] **Propose after a working v2 alpha (D19)**, with v2 benchmark numbers (proposals repo issue + `#new-pipelines` Slack).
+      Lead with the niche: metagenome-guided correction, Table 2 gains. Risk: nf-core may ask for changes or a merge
+      into nf-core/metatdenovo. Mitigation: follow nf-core standards from day one, and keep the correction/catalogue logic
+      in self-contained modules/subworkflow so it could be ported into metatdenovo if required.
 - [ ] Template **with** nf-core features (`nf-core pipelines create`, name `metagt`), `nf-core pipelines lint` clean,
       `dev` branch for development and `main`/`master` for releases, TEMPLATE-branch syncs.
 - [ ] License MIT ✓ (already). Contributors/credits in `CITATIONS.md`, `README`.
@@ -159,10 +161,9 @@ Developed under `ablab/metaGT` to nf-core standards; transferred to the nf-core 
       A **`test_full`** profile for the AWS megatests uses the Zenodo Simple7 (or Medium20) data, which is public.
 - [ ] Docs in nf-core format: `docs/usage.md`, `docs/output.md`, schema-driven parameter docs, MultiQC report.
 - [ ] Review risks to settle before proposing:
-  - **Bakta DB "remember path" (D16)** writes to `~/.metagt/settings.yml`. nf-core pipelines normally take DB paths
-    as params (`--bakta_db`), download into `outdir` on request (`--save_db`), and expect users to persist params via
-    `-params-file` or a personal config. Writing to `$HOME` is likely to be challenged. → **D20**.
-  - **Shortcut flags (D10)**: nf-core strongly prefers a single `--input` samplesheet; reviewers may ask to drop them.
+  - Bakta DB persistence: resolved by D20 (cache-dir param, no `$HOME` writes).
+  - **Shortcut flags (D10)**: kept; if nf-core review objects, remove them and point to the samplesheet (plus a small
+    generator script).
   - **Self-hosted regression CI** (testing.md Tier 2/3) can't run in the nf-core org on the `/abga` runner. It stays
     in the `ablab` fork/mirror. nf-core CI = lint + nf-test on hosted runners + AWS `test_full`.
 
@@ -176,7 +177,4 @@ Developed under `ablab/metaGT` to nf-core standards; transferred to the nf-core 
 
 ## Open decisions
 
-| ID | Question | Recommendation |
-|---|---|---|
-| D19 | When to file the nf-core new-pipeline proposal: now (before v2 code) or after a working v2 with benchmarks? | Now, as a short proposal citing the paper. It surfaces any "merge into metatdenovo" push-back before we invest, and reviewers' input shapes the design |
-| D20 | Bakta DB "remember path" (D16) vs nf-core conventions | Keep the default `light` download, but cache it in a Nextflow-managed place (`storeDir` under a `--db_cache` param) and drop the `$HOME` settings file; document `-params-file` for persisting `--bakta_db` |
+None at the moment (decided 2026-11-27/28; D6 was superseded by the samplesheet design and D7 folded into the 1d extraction spec). Add new ones here as they come up.
