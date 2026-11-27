@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Score a metaGT v1 baseline run (tests/baseline_v1/run_v1_baseline.sh) with tests/github/metagt_eval.py.
+
+Usage: evaluate_v1.py <dataset> <threshold> [--base /abga/work/andreyp/ci_metagt]
+Writes <run>/eval_t<threshold>.json and prints a markdown table. Simulated datasets only (needs truth).
+Requires the eval env on PATH (python with pysam/scipy/biopython, minimap2).
+"""
+import argparse
+import csv
+import glob
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+EVAL = os.path.join(HERE, "..", "github", "metagt_eval.py")
+SIM = "/abga/work/andreyp/data/meta"
+TRUTH = {
+    "Simple7": ("metaT/simualtion/Base7_2", "metaG/simulation/base7/refs", "Base7_2"),
+    "Medium20": ("metaT/simualtion/Base20_2", "metaG/simulation/base20/refs", "Base20_2"),
+    "Complex32": ("metaT/simualtion/Complex35", "metaG/simulation/complex35/refs", "Complex35"),
+}
+
+
+def ev(*args):
+    out = subprocess.run([sys.executable, EVAL, *args], check=True, capture_output=True, text=True).stdout
+    return json.loads(out)
+
+
+def trace_stats(run_dir, threshold):
+    files = sorted(glob.glob(os.path.join(run_dir, "out_t%s" % threshold, "pipeline_info", "execution_trace_*.txt")))
+    if not files:
+        return {}
+    peak, cpu_h, tasks = 0, 0.0, 0
+    unit = {"B": 1, "KB": 1e3, "MB": 1e6, "GB": 1e9, "TB": 1e12}
+
+    def mem(v):
+        try:
+            n, u = v.split()
+            return float(n) * unit[u]
+        except Exception:
+            return 0.0
+
+    def dur(v):
+        tot = 0.0
+        for tok in v.split():
+            for suf, mult in (("ms", 1 / 3600000), ("s", 1 / 3600), ("m", 1 / 60), ("h", 1), ("d", 24)):
+                if tok.endswith(suf):
+                    try:
+                        tot += float(tok[: -len(suf)]) * mult
+                    except ValueError:
+                        pass
+                    break
+        return tot
+
+    for f in files:  # resumed runs: count only tasks executed in this run (status COMPLETED, not CACHED)
+        with open(f) as fh:
+            for row in csv.DictReader(fh, delimiter="\t"):
+                if row.get("status") != "COMPLETED":
+                    continue
+                tasks += 1
+                peak = max(peak, mem(row.get("peak_rss", "-")))
+                try:
+                    cpu_h += dur(row.get("realtime", "")) * float(row.get("%cpu", "0").rstrip("%")) / 100
+                except ValueError:
+                    pass
+    return {"tasks_executed": tasks, "max_peak_rss_gb": round(peak / 1e9, 1), "cpu_hours": round(cpu_h, 2)}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("dataset", choices=sorted(TRUTH))
+    ap.add_argument("threshold")
+    ap.add_argument("--base", default="/abga/work/andreyp/ci_metagt")
+    ap.add_argument("--threads", default="16")
+    a = ap.parse_args()
+    metat, refs, tname = TRUTH[a.dataset]
+    truth = os.path.join(SIM, metat, "expressed_transcripts.fasta")
+    genomes = sorted(glob.glob(os.path.join(SIM, refs, "*.fna")))
+    counts = os.path.join(a.base, "truth", tname + ".counts.tsv")
+    run = os.path.join(a.base, "baseline_v1", "runs", a.dataset)
+    out = os.path.join(run, "out_t%s" % a.threshold)
+    rep = glob.glob(os.path.join(out, "rep_seq", "*.rep_seq.fasta"))[0]
+    rna = glob.glob(os.path.join(out, "spades", "*.transcripts.fa"))[0]
+    res = {"dataset": a.dataset, "threshold": a.threshold}
+    for tool, fa in (("rnaSPAdes", rna), ("MetaGT_v1", rep)):
+        r = {"capture": ev("capture", "--truth", truth, "--assembly", fa, "--threads", a.threads),
+             "misassembly": ev("misassembly", "--genomes", *genomes, "--assembly", fa, "--preset", "map-pb",
+                               "--threads", a.threads)}
+        if tool == "MetaGT_v1":
+            r["frame"] = ev("frame", "--fasta", fa)
+            ids = [l[1:].split()[0] for l in open(fa) if l.startswith(">")]
+            r["catalogue"] = {"entries": len(ids), "transdecoder_orfs": sum(".p" in i for i in ids)}
+            r["catalogue"]["metag_cds"] = r["catalogue"]["entries"] - r["catalogue"]["transdecoder_orfs"]
+            ab = glob.glob(os.path.join(out, "kallisto", "abudance.tsv"))
+            if ab:
+                r["quant_kallisto"] = ev("quant", "--abundance", ab[0], "--assembly", fa, "--truth",
+                                         os.path.join(SIM, metat, "rsem_data", "RSEM.reference.transcripts.fa"),
+                                         "--truth-counts", counts, "--threads", a.threads)
+        res[tool] = r
+    res["performance"] = trace_stats(run, a.threshold)
+    with open(os.path.join(run, "eval_t%s.json" % a.threshold), "w") as f:
+        json.dump(res, f, indent=2)
+    print("| dataset | t | tool | #seqs | #unaligned | captured 95% | misasm (map-pb) | reverse-only % | kallisto Spearman |")
+    print("|---|---|---|---|---|---|---|---|---|")
+    for tool in ("rnaSPAdes", "MetaGT_v1"):
+        r = res[tool]
+        c, m = r["capture"], r["misassembly"]
+        print("| %s | %s | %s | %d | %d | %.1f | %d | %s | %s |" % (
+            a.dataset, a.threshold, tool, c["sequences"], c["unaligned"], c["captured_95_pct"], m["misassembled"],
+            r.get("frame", {}).get("reverse_only_pct", "–"), r.get("quant_kallisto", {}).get("spearman", "–")))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

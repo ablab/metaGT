@@ -135,9 +135,119 @@ def sam2fasta(sam_path, out_fasta):
     return n
 
 
+def truth_counts_from_rsem_reads(reads_r1, rsem_transcripts_fa, out_tsv):
+    """Per-transcript read(-pair) counts from RSEM read names `<rid>_<dir>_<sid>_<pos>_<ins>` (sid: 1-based index)."""
+    order = []
+    with pysam.FastxFile(rsem_transcripts_fa) as fh:
+        for rec in fh:
+            order.append(rec.name)
+    counts = [0] * (len(order) + 1)
+    with pysam.FastxFile(reads_r1) as fh:
+        for rec in fh:
+            counts[int(rec.name.split("/")[0].split("_")[2])] += 1
+    with open(out_tsv, "w") as f:
+        f.write("transcript_id\tcount\n")
+        for i, t in enumerate(order, 1):
+            f.write("%s\t%d\n" % (t, counts[i]))
+    return {"transcripts": len(order), "reads": sum(counts), "noise_reads": counts[0]}
+
+
+def read_abundance(path):
+    """kallisto abundance.tsv (target_id, est_counts) or salmon quant.sf (Name, NumReads)."""
+    with open(path) as f:
+        head = f.readline().rstrip("\n").split("\t")
+        name_col = head.index("target_id") if "target_id" in head else head.index("Name")
+        cnt_col = head.index("est_counts") if "est_counts" in head else head.index("NumReads")
+        return {v[name_col]: float(v[cnt_col]) for v in (l.rstrip("\n").split("\t") for l in f)}
+
+
+def assess_quant(sam_path, abundance, truth_counts, min_ref_frac=0.5):
+    """Assign each catalogue sequence to its best truth transcript (largest aligned ref span, >= min_ref_frac of
+    the truth length), sum estimated counts per truth transcript, correlate with true counts over all truth
+    transcripts present in the alignment reference set (missing estimates = 0)."""
+    from scipy.stats import pearsonr, spearmanr
+    sam = pysam.AlignmentFile(sam_path, "r")
+    ref_len = dict(zip(sam.references, sam.lengths))
+    best = {}
+    for a in sam:
+        if a.is_unmapped:
+            continue
+        span = a.reference_length
+        if span < min_ref_frac * ref_len[a.reference_name]:
+            continue
+        if a.query_name not in best or span > best[a.query_name][1]:
+            best[a.query_name] = (a.reference_name, span)
+    est = defaultdict(float)
+    assigned = 0.0
+    for q, (t, _) in best.items():
+        c = abundance.get(q, 0.0)
+        est[t] += c
+        assigned += c
+    truth = [t for t in ref_len if t in truth_counts]
+    x = [truth_counts[t] for t in truth]
+    y = [est.get(t, 0.0) for t in truth]
+    import math
+    lx = [math.log1p(v) for v in x]
+    ly = [math.log1p(v) for v in y]
+    total_est = sum(abundance.values())
+    return {
+        "truth_transcripts": len(truth),
+        "truth_with_estimate": sum(1 for v in y if v > 0),
+        "spearman": round(spearmanr(x, y).statistic, 4),
+        "pearson_log1p": round(pearsonr(lx, ly).statistic, 4),
+        "est_counts_total": round(total_est, 1),
+        "est_counts_assigned_to_truth_pct": round(100.0 * assigned / total_est, 2) if total_est else 0.0,
+    }
+
+
+def assess_frame(fasta, min_len=90):
+    """Coding orientation check: a complete CDS (len % 3 == 0) should translate without internal stops on the
+    forward strand. Counts sequences clean only on the forward strand vs only on the reverse complement."""
+    from Bio.Seq import Seq
+    fwd = rev = both = neither = skipped = 0
+    with pysam.FastxFile(fasta) as fh:
+        for rec in fh:
+            s = rec.sequence.upper()
+            if len(s) < min_len or len(s) % 3:
+                skipped += 1
+                continue
+            f_ok = "*" not in str(Seq(s).translate(table=11))[:-1]
+            r_ok = "*" not in str(Seq(s).reverse_complement().translate(table=11))[:-1]
+            if f_ok and r_ok:
+                both += 1
+            elif f_ok:
+                fwd += 1
+            elif r_ok:
+                rev += 1
+            else:
+                neither += 1
+    n = fwd + rev + both + neither
+    return {"checked": n, "skipped_not_multiple_of_3_or_short": skipped,
+            "forward_only": fwd, "reverse_only": rev, "both": both, "neither": neither,
+            "reverse_only_pct": round(100.0 * rev / n, 2) if n else 0.0}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    tc = sub.add_parser("truth-counts", help="true counts from RSEM-simulated read names")
+    tc.add_argument("--reads", required=True, help="R1 FASTQ of the RSEM simulation")
+    tc.add_argument("--rsem-transcripts", required=True, help="rsem_data/RSEM.reference.transcripts.fa")
+    tc.add_argument("--out", required=True)
+    q = sub.add_parser("quant", help="quantification accuracy vs truth counts")
+    q.add_argument("--abundance", required=True, help="kallisto abundance.tsv or salmon quant.sf")
+    q.add_argument("--assembly", help="catalogue FASTA that was quantified")
+    q.add_argument("--truth", help="truth transcripts FASTA")
+    q.add_argument("--sam", help="precomputed SAM (truth as reference, catalogue as query)")
+    q.add_argument("--truth-counts", required=True, help="TSV transcript_id<TAB>count (truth-counts output)")
+    q.add_argument("--preset", default="map-pb")
+    fr = sub.add_parser("frame", help="coding-orientation check of catalogue sequences")
+    fr.add_argument("--fasta", required=True)
+    fr.add_argument("--out")
+    for p in (q,):
+        p.add_argument("--threads", type=int, default=8)
+        p.add_argument("--out")
+        p.add_argument("--keep-sam")
     c = sub.add_parser("capture")
     c.add_argument("--truth", help="true (expressed) transcripts FASTA")
     c.add_argument("--assembly", help="assembled sequences FASTA")
@@ -161,10 +271,26 @@ def main():
     if args.cmd == "sam2fasta":
         print("%d sequences written" % sam2fasta(args.sam, args.out), file=sys.stderr)
         return 0
+    if args.cmd == "truth-counts":
+        print(json.dumps(truth_counts_from_rsem_reads(args.reads, args.rsem_transcripts, args.out)))
+        return 0
 
     with tempfile.TemporaryDirectory() as tmp:
-        sam = args.sam
-        if args.cmd == "capture":
+        sam = getattr(args, "sam", None)
+        if args.cmd == "frame":
+            res = assess_frame(args.fasta)
+        elif args.cmd == "quant":
+            if not sam:
+                sam = args.keep_sam or os.path.join(tmp, "quant.sam")
+                run_minimap2(args.truth, args.assembly, sam, args.threads, args.preset)
+            tcounts = {}
+            with open(args.truth_counts) as f:
+                for line in f:
+                    v = line.rstrip("\n").split("\t")
+                    if v[0] != "transcript_id":
+                        tcounts[v[0]] = float(v[1])
+            res = assess_quant(sam, read_abundance(args.abundance), tcounts)
+        elif args.cmd == "capture":
             if not sam:
                 sam = args.keep_sam or os.path.join(tmp, "capture.sam")
                 run_minimap2(args.truth, args.assembly, sam, args.threads, args.preset)
