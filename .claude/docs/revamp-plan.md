@@ -15,6 +15,10 @@ Bug IDs (A1, B2, C13, H2, …) refer to [bugs.md](bugs.md); datasets to [test-da
 | D12 | Real-data validation (operon/UTR realism the CDS-only sims lack) = Mock16, HumanGut, Rumen. |
 | D13 | **"Transcript correction" = proper CDS extraction** for transcripts covering a gene partially, in several fragments, or with excess sequence. Implement it in the transcript-extraction step, fixing the defects found in the synthetic check (bugs.md §H). No RNA-consensus step is planned. |
 | D14 | The SRA IDs are right: the paper's "SnailGut" is **bovine rumen** (PRJNA448333). Called **Rumen** in our benchmarks. |
+| D11 | **Quantification = salmon selective alignment** (`--softclip`, so fragments overhanging CDS ends still count). kallisto appears only as the v1 baseline. |
+| D15 | **metaG assembler**: metaSPAdes on the group's concatenated PE reads; **automatic MEGAHIT** for SE/mixed groups (Mock16); `--metag_assembler megahit` to force it. |
+| D16 | **Bakta DB**: download `light` by default; `--bakta_db <path>` overrides; the resolved path is **remembered** for the next run (design in 1c). |
+| T | **Testing = unit tests + IsoQuant-style pipeline regression** (per-dataset YAML configs with baselines, weekly self-hosted runs on `/abga`). Design: [testing.md](testing.md). |
 
 ## Guiding principles
 
@@ -40,7 +44,7 @@ Bug IDs (A1, B2, C13, H2, …) refer to [bugs.md](bugs.md); datasets to [test-da
       Run both current `main` (0.25) and `--threshold 0.5` by patching a scratch copy. Record the paper metrics
       (captured ≥ 95% single alignment, unaligned, misassemblies), catalogue precision, kallisto correlation,
       runtime and memory. **Compare against paper Table 2.**
-- [ ] **Benchmark kit** (`benchmark/` in the new repo, not shipped in the pipeline). It follows the paper protocol
+- [ ] **Benchmark kit** = Tier 3 of [testing.md](testing.md) (`tests/github/`, IsoQuant-style). It follows the paper protocol
       (test-data.md §Evaluation): truth builders (expressed genes from RSEM TPM; counts from read names), the
       captured-transcripts metric at 95%, the genomic misassembly check, rnaQUAST, CDS completeness for real data,
       quantification correlation (truth for sims; Spearman vs Prodigal+featureCounts for real data). Also a
@@ -55,8 +59,9 @@ Bug IDs (A1, B2, C13, H2, …) refer to [bugs.md](bugs.md); datasets to [test-da
 ### 1a. Skeleton
 - [ ] `nf-core pipelines create` (custom prefix `ablab`, no nf-core branding/igenomes), on the latest template.
 - [ ] nf-schema (validation, `--help`, summary, samplesheet), `resourceLimits`, `conf/modules.config`, process labels,
-      topic-channel `versions`, MultiQC, nf-test, GitHub Actions (lint + nf-test on the latest two stable NF
-      lines, currently 25.10.x and 26.10.x; conda + docker + singularity). Covers A1–A8, E2, E5, F3, F6.
+      topic-channel `versions`, MultiQC, nf-test. CI per [testing.md](testing.md): Tier 1 unit tests + lint (hosted),
+      Tier 2 short runs (self-hosted), Tier 3 weekly regression (self-hosted, `/abga`). Latest two stable NF lines
+      (currently 25.10.x and 26.10.x); conda + docker + singularity. Covers A1–A8, E2, E5, F3, F6.
 
 ### 1b. Inputs and multi-sample model (D4, D9)
 - [ ] Samplesheet (draft): `sample, group, type{metagenome,metatranscriptome}, fastq_1, fastq_2, assembly`.
@@ -68,17 +73,26 @@ Bug IDs (A1, B2, C13, H2, …) refer to [bugs.md](bugs.md); datasets to [test-da
       `docs/running.md`). So multi-sample metaG co-assembly = **concatenate** the group's PE reads into one library;
       watch memory and time on large groups. rnaSPAdes takes multiple libraries natively.
 - [ ] **Single-end support is required** (Mock16), which metaSPAdes cannot do. SE (or mixed SE/PE) metaG groups go to
-      **MEGAHIT** (→ D15). rnaSPAdes `-s` for SE metaT; kallisto/salmon SE mode with fragment-length params (B6).
+      **MEGAHIT** (D15). rnaSPAdes `-s` for SE metaT; salmon SE mode (`-r`, libtype auto) (B6).
 - [ ] Drop `--yaml` (E4). Optional `--genome/--transcriptome/--reads` shortcuts → **D10**.
 
 ### 1c. Modules
 - [ ] nf-core modules: `fastqc`, `fastp`, `spades` (4.x; `-m` from `task.memory`), `minimap2/align`, `samtools/*`,
       **`bakta/bakta` + `bakta/baktadbdownload`**, `mmseqs/*` (or local easy-linclust), `transdecoder/*` or
-      `pyrodigal` for transcripts, `kallisto/*` or `salmon/*` (→ D11), `multiqc`.
+      `pyrodigal` for transcripts, **`megahit`**, **`salmon/index` + `salmon/quant`** (D11), `multiqc`.
 - [ ] **Bakta specifics** (v1.12.x): run with `--meta` (metagenome CDS prediction) and **`--keep-contig-headers`**,
       so the GFF seqids stay identical to the contig IDs in the BAM. Verify Bakta's default renaming on a real run.
-      DB via `--bakta_db` param (DB v6.0: `light` 1.3 GB zipped / 3.9 GB unpacked; `full` 30 / 84 GB) with an optional
-      download step. Skip features we don't
+      DB v6.0 sizes: `light` 1.3 GB zipped / 3.9 GB unpacked; `full` 30 / 84 GB.
+- [ ] **Bakta DB resolution (D16)**, done in a small workflow-level function before annotation:
+      1. `--bakta_db <path>` given → validate (`version.json`, DB schema major version matches the pinned Bakta) → use.
+      2. else the **remembered path** from `${metagt_home}/settings.yml` (`metagt_home` = `--metagt_home` or env
+         `METAGT_HOME`, default `~/.metagt`) → validate → use. If stale or incompatible, warn and fall through.
+      3. else **download `light`** with nf-core `BAKTA_BAKTADBDOWNLOAD` into `${metagt_home}/bakta_db/v<db_version>/`
+         (`storeDir`, so it is never re-downloaded).
+      After resolving, write the path back to `settings.yml`. Use a plain YAML state file read and written by the workflow
+      (strict-syntax safe), not a Nextflow config include. Docs: on offline compute nodes set `metagt_home` to a shared FS
+      and pre-fetch with `-entry DOWNLOAD_DB` (named entry workflow) or pass `--bakta_db`. Printed in the run summary.
+      `--bakta_db_type full` is optional. Skip features we don't
       use (`--skip-crispr --skip-plot --skip-ori --skip-gap …`) to save time. Large co-assemblies (Rumen 34M pairs)
       may need contig chunking + parallel Bakta + GFF merge. Benchmark runtime. Keep a per-row GFF override.
       Bonus: Bakta product names can annotate the final catalogue.
@@ -108,8 +122,9 @@ Spec, each point backed by a synthetic case in the regression suite:
 - [ ] **Labels and provenance** (H4, C8): every catalogue entry tagged `metaG_CDS` (with covered fraction and
       supporting transcripts) or `metaT_ORF`. Keep the MMseqs2 membership → `catalogue.tsv`. Option to exclude the
       metaT-ORF branch (paper feature).
-- [ ] **Quantification** (C6) → D11: kallisto vs salmon; CDS vs CDS ± flanks; judged on truth correlation (sims)
-      and Spearman vs featureCounts (HumanGut, Rumen).
+- [ ] **Quantification** (C6, D11): salmon selective alignment with `--softclip` against the catalogue; per-sample
+      `quant.sf` → merged `counts.tsv` / `tpm.tsv`. Judged on truth correlation (sims) and Spearman vs featureCounts
+      (HumanGut, Rumen), compared with the v1 kallisto baseline. CDS ± flanks only if overhang loss persists.
 - [ ] minimap2 preset (C9): reuse the `metaT/gene_cov/minimap` experiment.
 
 ### 1e. Docs and release
@@ -138,7 +153,5 @@ end-to-end, with completeness ≥ paper and Rumen/HumanGut Spearman vs featureCo
 |---|---|---|
 | D2 | Containers: biocontainers per tool vs Wave/Seqera-built from module env files | nf-core module defaults (biocontainers); Wave or mulled image only for the Python helpers |
 | D8 | Scope / positioning vs nf-core/metatdenovo | Prokaryote-focused "metagenome-guided" pipeline, stated explicitly |
+| D18 | Self-hosted runner for Tier 2/3 (reuse IsoQuant's machine/label or a dedicated one) and cadence for large datasets | see testing.md |
 | D10 | Keep `--genome/--transcriptome/--reads` shortcuts besides `--input`? | Yes, thin wrappers building a one-group samplesheet (eases v1 → v2 migration) |
-| D11 | Quantifier: kallisto vs salmon; CDS vs CDS ± flanks | Decide by benchmark |
-| D15 | metaG assembler policy, given metaSPAdes = one PE library only | metaSPAdes on concatenated PE reads by default; **MEGAHIT automatically for SE/mixed groups** (Mock16) and optionally for very large groups |
-| D16 | Bakta DB default: `light` vs `full` | `light` as the documented default. CDS prediction is Pyrodigal and DB-independent; `light` keeps all non-coding features and annotates CDS only at UniRef50-cluster level (sORF reporting may differ). `full` optional. |

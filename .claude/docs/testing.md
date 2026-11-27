@@ -1,0 +1,69 @@
+# metaGT v2 — testing system (modelled on IsoQuant)
+
+Decided 2026-11-27: unit tests + pipeline regression testing in the style of IsoQuant (`~/IsoQuant3`).
+
+## Reference: how IsoQuant does it (`~/IsoQuant3`)
+
+| Tier | IsoQuant | Runner / trigger |
+|---|---|---|
+| Unit | `isoquant_tests/test_*.py` (pytest, `tox.ini`: `pytest --cov --cov-branch`, flake8) | `Unit_tests.yml`: GitHub-hosted `ubuntu-latest`, every push/PR |
+| Short runs | `isoquant_tests/console_test.py`: CLI runs on bundled toy data | `Short_runs.yml`: self-hosted runner label `[isoquant]`, push/PR to master |
+| Pipeline regression | One workflow `.github/workflows/<Dataset>.yml` + one config `isoquant_tests/github/configs/<Dataset>.yaml` per dataset: inputs on `/abga/work/andreyp/ci_isoquant/data`, `run_type` = list of assessments, and a **`baselines:`** block per assessment. Launcher `isoquant_tests/github/run_pipeline.py <cfg> -o $OUTPUT_BASE/<branch>`; `check_value()` passes within ±1% (`tolerance` overridable per config) and writes `new_*_baseline.tsv` | self-hosted `[isoquant]`, weekly cron (skips when there were no commits in 7 days) + `workflow_dispatch` |
+| Baseline maintenance | `update_defaults.py`: rewrites the `baselines:` values in a YAML from a finished run's outputs (only metrics already listed) | manual |
+| Data integrity | `data_manifest.py generate/verify [--deep]`: committed `configs/data_manifest.tsv` with path, size and SHA-256 of every `/abga` input | `Data_integrity.yml` weekly deep verify; cheap verify on each run |
+| Misc | `error_codes.py` (IntEnum exit codes), `performance_counter.py` (max RSS, CPU, wall), `Resume_tests.yml` | |
+
+## metaGT design
+
+### Tier 1: unit tests (GitHub-hosted, every push/PR, minutes)
+- **pytest** for every Python helper in `bin/` (or the `metagt-tools` package), with coverage; ruff/flake8.
+  - Transcript extraction = correction: one test per synthetic case from `.claude/tools/correction_cases.py`
+    (fragmented, partial, operon/intergenic, over-extended, reverse-oriented / minus strand (C13), divergent homolog
+    with identity filter, novel tail (C2), unaligned, low-cov). Assert coverage values exactly (no off-by-one, C3),
+    coding orientation (translation without internal stops), and per-segment transcript accounting.
+  - Header-agnostic parsing (SPAdes, MEGAHIT, Trinity, arbitrary IDs) (C4); GFF edge cases (C11); empty inputs.
+  - Count-matrix merging, provenance table, samplesheet → channel helpers.
+- **`nextflow lint`** (strict syntax) on the whole pipeline.
+- **nf-test** process/subworkflow tests for local modules (nf-core template default), on stub runs where tools are heavy.
+
+### Tier 2: short runs (every push/PR)
+- nf-test **pipeline** tests on the committed tiny dataset (`assets/test/`: a few MB cut from base7/Base7_2), in variants:
+  PE reads → co-assembly → 2-sample count matrix; provided assemblies + GFF (Bakta bypass); **single-end**
+  (MEGAHIT path); `-resume`. Assert structural outputs (files present, matrix shape, all CDS in frame) and
+  loose metric floors. These are not exact baselines.
+- Runner: **self-hosted** with the Bakta light DB available locally (mirrors IsoQuant's Short runs). The GitHub-hosted
+  variant runs only the Bakta-bypass test, because the 1.3 GB DB download makes cache juggling not worth it.
+
+### Tier 3: pipeline regression (self-hosted, `/abga`, weekly cron + manual dispatch)
+- `tests/github/run_pipeline.py <cfg.yaml> -o $OUTPUT_BASE/<branch>`: writes a samplesheet from the config, runs
+  `nextflow run . -profile <cfg.profile> --input … --outdir …`, then runs the assessments listed in `run_type`,
+  compares them with `baselines:` (±1% default, `tolerance` per config), and writes `new_baselines.yaml`.
+- Assessments (metaGT-specific; protocol in test-data.md):
+
+| run_type | Metrics | Datasets |
+|---|---|---|
+| `capture` | captured transcripts % (≥ 95%, single alignment, vs TPM ≥ 1 truth), # sequences, # unaligned | sims, Mock16 (full reference set) |
+| `misassembly` | genomic misassemblies (different genomes / ≥ 1 kbp apart); rnaQUAST misassemblies | sims, Mock16 |
+| `completeness` | per-CDS fraction captured by a single alignment (real data protocol) | HumanGut, Rumen, Mock16 |
+| `catalogue` | # entries, # metaG_CDS, # metaT_ORF, % in coding frame (must be 100%), cluster count | all |
+| `quantification` | Spearman/Pearson vs truth (sims; RSEM read-name counts) or vs featureCounts (real) per sample | all with reads |
+| `performance` | max peak RSS, total CPU time, wall time, from the Nextflow `trace.txt` (no separate counter needed) | all |
+
+- Configs (one per dataset; inputs live on `/abga/work/andreyp/ci_metagt/data`, or point at the existing
+  `/abga/work/andreyp/data/meta/...` paths): `Simple7`, `Medium20`, `Complex32`, `Simple7_mut` (strain divergence),
+  `Complex26` (partial overlap), `Mock16` (SE → MEGAHIT), `HumanGut`, `Rumen` (largest: 34M/23M pairs).
+- Port from IsoQuant with minimal changes: `update_defaults.py` (baseline rewrite), `data_manifest.py` + `Data_integrity.yml`
+  (SHA-256 of every `/abga` input), `error_codes.py`, and the "skip if no commits in 7 days" job guard.
+- Output: `/abga/work/andreyp/ci_metagt/output/<branch>/<dataset>/`. Nextflow work dirs under
+  `/abga/work/andreyp/ci_metagt/work/` with a cleanup policy. Bakta DB at `/abga/work/andreyp/ci_metagt/bakta_db/`.
+- **Initial baselines**: v1 numbers from Phase 0 (and paper Table 2) are recorded as a *reference* block, not as pass/fail.
+  The v2 baselines are set from the first accepted v2 run, then maintained with `update_defaults.py` in the PR that
+  changes them (the diff shows the metric change).
+
+### Workflow files (planned)
+`Unit_tests.yml` (hosted) · `Short_runs.yml` (self-hosted) · `<Dataset>.yml` × 8 (self-hosted, weekly) ·
+`Data_integrity.yml` (weekly deep verify) · `Release_draft.yml`.
+
+## Open questions (see revamp-plan.md)
+- D18: which self-hosted runner (reuse the IsoQuant machine/label or a dedicated `metagt` label), and how often
+  the large datasets (Rumen, Complex32) run.

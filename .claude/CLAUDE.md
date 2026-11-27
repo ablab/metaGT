@@ -15,6 +15,7 @@ changing anything:
 - [docs/bugs.md](docs/bugs.md): catalogued bugs and flaws with evidence, plus the GitHub issue mapping
 - [docs/revamp-plan.md](docs/revamp-plan.md): decisions taken, phased plan, open decisions
 - [docs/test-data.md](docs/test-data.md): the paper's benchmark datasets (lab sims on `/abga`, SRA real data), truth files, evaluation protocol, Table 2 targets
+- [docs/testing.md](docs/testing.md): v2 testing system (unit tests + IsoQuant-style per-dataset regression runs with baselines)
 - [tools/correction_cases.py](tools/correction_cases.py): synthetic correction cases (fragmented/partial/operon/over-extended/strand…), the seed for v2 regression tests
 
 ## Layout (short)
