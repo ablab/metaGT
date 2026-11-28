@@ -5,6 +5,7 @@
 */
 include { FASTQC                 } from '../modules/nf-core/fastqc/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
+include { ASSEMBLY               } from '../subworkflows/local/assembly'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -46,6 +47,11 @@ workflow METAGT {
             }
         }
     FASTQC(ch_reads)
+
+    //
+    // SUBWORKFLOW: per-group co-assembly (metaSPAdes, rnaSPAdes) and per-sample metaT reads
+    //
+    ASSEMBLY(ch_samplesheet)
     ch_multiqc_files = ch_multiqc_files.mix(FASTQC.out.zip.map{ _meta, file -> file })
 
     //
