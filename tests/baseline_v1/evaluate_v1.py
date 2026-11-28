@@ -119,13 +119,15 @@ def main():
     res["performance"] = trace_stats(run, a.threshold)
     with open(os.path.join(run, "eval_t%s.json" % a.threshold), "w") as f:
         json.dump(res, f, indent=2)
-    print("| dataset | t | tool | #seqs | #unaligned | captured 95%% (%s) | misasm (map-pb) | reverse-only %% | kallisto Spearman |"
+    print("| dataset | t | tool | #seqs | #unaligned | captured 95%% (%s) | misasm (map-pb) | reverse-only %% | kallisto Spearman (all / detected) |"
           % ("metaG CDS" if real else "truth"))
     print("|---|---|---|---|---|---|---|---|---|")
     for tool in ("rnaSPAdes", "MetaGT_v1"):
         r = res[tool]
         c = r["capture"]
-        q = r.get("quant_kallisto", {}).get("spearman") or r.get("quant_kallisto_vs_featurecounts", {}).get("spearman_vs_featurecounts")
+        qs = r.get("quant_kallisto")
+        q = ("%s / %s" % (qs["spearman"], qs.get("spearman_detected"))) if qs else \
+            r.get("quant_kallisto_vs_featurecounts", {}).get("spearman_vs_featurecounts")
         print("| %s | %s | %s | %d | %d | %.1f | %s | %s | %s |" % (
             a.dataset, a.threshold, tool, c["sequences"], c["unaligned"], c["captured_95_pct"],
             r.get("misassembly", {}).get("misassembled", "–"), r.get("frame", {}).get("reverse_only_pct", "–"),

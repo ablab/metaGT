@@ -190,10 +190,12 @@ def assess_quant(sam_path, abundance, truth_counts, min_ref_frac=0.5):
     lx = [math.log1p(v) for v in x]
     ly = [math.log1p(v) for v in y]
     total_est = sum(abundance.values())
+    det = [(a, b) for a, b in zip(x, y) if b > 0]   # detected only: quantification accuracy without the capture term
     return {
         "truth_transcripts": len(truth),
-        "truth_with_estimate": sum(1 for v in y if v > 0),
+        "truth_with_estimate": len(det),
         "spearman": round(spearmanr(x, y).statistic, 4),
+        "spearman_detected": round(spearmanr(*zip(*det)).statistic, 4) if len(det) > 2 else None,
         "pearson_log1p": round(pearsonr(lx, ly).statistic, 4),
         "est_counts_total": round(total_est, 1),
         "est_counts_assigned_to_truth_pct": round(100.0 * assigned / total_est, 2) if total_est else 0.0,

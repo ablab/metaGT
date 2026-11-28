@@ -11,22 +11,32 @@ tested. At 0.25 the code is identical to v1.
 Metrics: captured = truth transcripts (TPM ≥ 1) covered ≥ 95% by a single alignment (`minimap2 -ax map-pb`, the paper's
 protocol; it reproduces paper Table 2 on the paper-era SAMs). Misassemblies use our genomic definition (map-pb), not
 comparable to Table 2. Reverse-only = catalogue sequences that translate cleanly only on the reverse strand (C13).
-kallisto Spearman = per-truth-transcript estimated vs true read counts (truth from RSEM read names).
+kallisto Spearman = per-truth-transcript estimated vs true read counts (truth from RSEM read names). Two values are
+given. "All" includes every truth transcript, with 0 when no catalogue entry matches it, so it mixes capture and
+quantification. "Detected" includes only truth transcripts with a non-zero estimate, i.e. quantification accuracy alone.
 
 ## Simulated datasets
 
-| Dataset | Run | # seqs | # unaligned | Captured 95% | No-extra 95% | Misasm | Reverse-only | kallisto Spearman | metaG CDS / TD ORFs |
+| Dataset | Run | # seqs | # unaligned | Captured 95% | No-extra 95% | Misasm | Reverse-only | kallisto Spearman all / detected | metaG CDS / TD ORFs |
 |---|---|---|---|---|---|---|---|---|---|
 | Simple7 | paper rnaSPAdes | 16,132 | 1,670 | 75.8 | | | | | |
-| Simple7 | paper MetaGT | 15,511 | 1,628 | 79.0 | 75.2 | | 39.1% | | |
+| Simple7 | paper MetaGT | 15,511 | 1,628 | 79.0 | 75.2 | | 39.1% | | 15,511 / 0 |
 | Simple7 | v1 rnaSPAdes (3.15.0) | 16,132 | 1,670 | 75.8 | 75.1 | 8 | – | – | |
-| Simple7 | **v1 t=0.25** | 15,772 | 1,676 | **79.8** | 75.9 | 0 | 38.8% | 0.965 | 15,651 / 121 |
-| Simple7 | **v1 t=0.5** | 15,733 | 1,669 | **79.4** | 75.6 | 0 | 38.6% | 0.966 | 15,536 / 197 |
+| Simple7 | **v1 t=0.25** | 15,772 | 1,676 | **79.8** | 75.9 | 0 | 38.8% | 0.965 / 0.996 | 15,651 / 121 |
+| Simple7 | **v1 t=0.5** | 15,733 | 1,669 | **79.4** | 75.6 | 0 | 38.6% | 0.966 / 0.997 | 15,536 / 197 |
 | Medium20 | paper rnaSPAdes | 51,736 | 11,360 | 50.4 | | | | | |
-| Medium20 | paper MetaGT | 45,620 | 9,999 | 59.4 | 56.5 | | | | |
+| Medium20 | paper MetaGT | 45,620 | 9,999 | 59.4 | 56.5 | | 37.4% | | 45,517 / 103 |
 | Medium20 | v1 rnaSPAdes (3.15.0) | 51,736 | 11,360 | 50.4 | 50.1 | 3 | – | – | |
-| Medium20 | **v1 t=0.25** | 50,349 | 11,293 | **63.1** | 59.9 | 19 | 35.8% | 0.851 | 47,354 / 2,995 |
-| Medium20 | **v1 t=0.5** | 49,875 | 11,180 | **61.1** | 58.2 | 17 | 35.0% | 0.852 | 45,758 / 4,117 |
+| Medium20 | **v1 t=0.25** | 50,349 | 11,293 | **63.1** | 59.9 | 19 | 35.8% | 0.851 / 0.988 | 47,354 / 2,995 |
+| Medium20 | **v1 t=0.5** | 49,875 | 11,180 | **61.1** | 58.2 | 17 | 35.0% | 0.852 / 0.988 | 45,758 / 4,117 |
+| Complex32 | paper rnaSPAdes | 90,883 | 8,656 | 50.1 | | | | | |
+| Complex32 | paper MetaGT | 72,148 | 5,950 | 58.7 | 56.4 | | 37.9% | | 69,979 / 2,169 |
+| Complex32 | v1 rnaSPAdes (3.15.0) | 90,882 | 8,656 | 50.0 | 49.3 | 28 | – | – | |
+| Complex32 | **v1 t=0.25** | 84,838 | 8,615 | **63.0** | 60.6 | 44 | 35.2% | 0.589 / 0.882 | 73,418 / 11,420 |
+| Complex32 | **v1 t=0.5** | _running_ | | | | | | | |
+
+The paper rows are recomputed by `metagt_eval.py` from the paper-era outputs (`/abga/work/andreyp/ci_metagt/paper_assemblies`).
+They match Table 2 exactly.
 
 Observations (Simple7):
 - rnaSPAdes 3.15.0 reproduces the paper's assembly **exactly** (same counts). The assembly step is deterministic and
@@ -49,6 +59,26 @@ Observations (Medium20):
 - kallisto Spearman drops to 0.85 (Simple7 0.965). Only 91% of estimated counts land on entries matching a true transcript.
 - Threshold 0.25 gives +2 pt capture over 0.5, with ~470 more entries.
 - Cost (t=0.25 incl. assemblies): 8.7 CPU-hours, peak 15.1 GB; COVERED_CDS alone ~1 h single-worker (D1).
+
+Observations (Complex32, t=0.25; t=0.5 running):
+- rnaSPAdes 3.15.0 is near-identical to the paper's (90,882 vs 90,883 transcripts). 99.6% of sequences are identical,
+  and 163 of the 370 that differ are reverse complements. Likely multithreading nondeterminism; capture is 50.0 vs 50.1.
+- v1 captures **63.0%** vs the paper's 58.7%, again at lower precision: 12.7k more entries, 2.7k more unaligned.
+  - Most of the gap is the TransDecoder branch: 11,420 ORFs vs 2,169 in the paper-era output, and 2,590 of v1's
+    unaligned entries are TD ORFs (paper era: 372). This fits H3: v1 sends "unused" transcripts to TransDecoder, the
+    paper "unaligned" ones.
+  - The paper-era output has **0** TD ORFs on Simple7 and 103 on Medium20 (v1: 121 and 2,995).
+  - metaG CDS: 73,418 vs 69,979 (Prokka 1.14.6 vs paper-era Prokka, and threshold 0.25 vs 0.5).
+- Misassemblies 44 vs 28 for rnaSPAdes.
+- kallisto Spearman (all) drops to **0.59** (Medium20 0.85, Simple7 0.97). Only 60% of truth transcripts get an
+  estimate. On detected transcripts it is 0.88 (Medium20 0.988), so quantification itself also degrades.
+  - Hypothesis, not checked: strain-level near-duplicates in Complex32. MMseqs2 dereplication collapses strain copies
+    of a gene into one entry, which the evaluator assigns to a single truth transcript. kallisto also splits reads
+    between near-identical entries. v2 needs a strain-aware quantification check before reading much into this.
+- Cost (t=0.25, assemblies cached): 14 CPU-hours, peak 16.4 GB. **COVERED_CDS 4 h 41 min** single-worker, Prokka 29 min.
+  rnaSPAdes (28 min) and metaSPAdes (15 min) are from an earlier, failed attempt.
+
+D1 scaling of COVERED_CDS (single worker, v1): Simple7 32 s → Medium20 ~1 h → Complex32 4 h 41 min.
 
 ## Real datasets
 
