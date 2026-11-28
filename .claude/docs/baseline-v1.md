@@ -123,4 +123,6 @@ The Rumen baseline therefore runs v1 with two output-neutral workarounds:
 - `c1_short_ids.py`: truncate the 35 long IDs (drop trailing coverage digits). The scaffolds go in as `--genome` and the
   rnaSPAdes transcripts from the same failed run as `--transcriptome`; assemblies are unchanged.
 - `V1_PERF=1`: `covered_cds_perf.patch` (byte-identical output on Simple7/Medium20) with 16 workers.
+- `V1_GFF`: Prokka's own GFF from the stopped PROKKA task. Annotation took 67 min, then its `tbl2asn` step (GenBank
+  output metaGT never reads) ran for 2 h 44 min and was stopped (D4). MINIMAP2 stayed cached.
 HumanGut (79,908 scaffolds, 40,619 CDS, no long IDs) runs plain v1.

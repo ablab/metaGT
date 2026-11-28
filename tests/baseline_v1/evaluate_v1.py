@@ -86,8 +86,11 @@ def main():
     out = os.path.join(run, "out_t%s" % a.threshold)
     rep = glob.glob(os.path.join(out, "rep_seq", "*.rep_seq.fasta"))[0]
     rna = glob.glob(os.path.join(out, "spades", "*.transcripts.fa"))[0]
+    # Prokka outputs: from the run, or given with V1_GFF (run_dir/input/*.prokka.{gff,ffn}, Prokka skipped)
+    prokka = lambda ext: (glob.glob(os.path.join(out, "prokka", "*." + ext)) +
+                          glob.glob(os.path.join(run, "input", "*.prokka." + ext)))[0]
     if real:
-        truth = glob.glob(os.path.join(out, "prokka", "*.ffn"))[0]   # completeness vs CDS predicted on the metaG
+        truth = prokka("ffn")   # completeness vs CDS predicted on the metaG assembly
     else:
         metat, refs, tname = TRUTH[a.dataset]
         truth = os.path.join(SIM, metat, "expressed_transcripts.fasta")
@@ -111,7 +114,7 @@ def main():
                           glob.glob(os.path.join(out, "spades", "*.scaffolds.fa")))[0]
                 r["quant_kallisto_vs_featurecounts"] = ev(
                     "realquant", "--genome", genome,
-                    "--gff", glob.glob(os.path.join(out, "prokka", "*.gff"))[0],
+                    "--gff", prokka("gff"),
                     "--reads1", REAL[a.dataset].format(1), "--reads2", REAL[a.dataset].format(2),
                     "--abundance", ab[0], "--threads", a.threads)
             elif ab:

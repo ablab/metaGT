@@ -8,6 +8,8 @@
 #                       scaffolds with IDs shortened for Prokka (C1, see c1_short_ids.py).
 #   V1_TRANSCRIPTOME=<fa> same for the metatranscriptome assembly (--transcriptome). --rna_reads is still passed
 #                       for kallisto.
+#   V1_GFF=<gff>        a ready Prokka GFF for that genome (--gff), skipping PROKKA. Rumen: Prokka 1.14.6's tbl2asn
+#                       step (GenBank/Sequin output that metaGT never reads) ran for hours; the GFF was already final.
 # The 0.25 run is plain v1. Later thresholds reuse its assemblies/alignments via -resume.
 # Patch applied to the v1 copy: the already-computed (but unused) `treshhold` variable in modules/local/covered_cds.nf is
 # appended to the extract_covered_cds.py call. It is empty unless --threshold is given, so the 0.25 run equals pristine v1.
@@ -31,7 +33,8 @@ read -r DNA RNA < <(awk -F'\t' -v d="$DS" '$1==d{print $2, $3}' "$HERE/datasets.
 INPUTS=(--dna_reads "$DNA" --rna_reads "$RNA")
 [ -n "${V1_GENOME:-}" ] && INPUTS=(--genome "$V1_GENOME" --rna_reads "$RNA")
 [ -n "${V1_TRANSCRIPTOME:-}" ] && INPUTS+=(--transcriptome "$V1_TRANSCRIPTOME")
-VARIANT="${V1_PERF:+ perf}${V1_GENOME:+ genome=$V1_GENOME}${V1_TRANSCRIPTOME:+ transcriptome=$V1_TRANSCRIPTOME}"
+[ -n "${V1_GFF:-}" ] && INPUTS+=(--gff "$V1_GFF")
+VARIANT="${V1_PERF:+ perf}${V1_GENOME:+ genome=$V1_GENOME}${V1_TRANSCRIPTOME:+ transcriptome=$V1_TRANSCRIPTOME}${V1_GFF:+ gff=$V1_GFF}"
 RUN=$BASE/runs/$DS; mkdir -p "$RUN"; cd "$RUN"
 export BASELINE_DIR=$HERE NXF_VER=25.04.4
 resume="-resume"   # always: a rerun after a failure reuses finished tasks (e.g. SPAdes)
