@@ -227,9 +227,64 @@ def assess_frame(fasta, min_len=90):
             "reverse_only_pct": round(100.0 * rev / n, 2) if n else 0.0}
 
 
+def assess_realquant(genome, gff, reads1, reads2, abundance, threads, tmp, keep_bam=None):
+    """Real-data quantification check (paper: Spearman vs Prodigal + minimap2 + featureCounts): map metaT reads to
+    the metaG assembly (minimap2 -ax sr), count read pairs per CDS with featureCounts, and correlate with the
+    pipeline's estimates for CDS IDs present in both."""
+    from scipy.stats import spearmanr
+    clean_gff = os.path.join(tmp, "cds.gff")
+    with open(gff) as fi, open(clean_gff, "w") as fo:
+        for line in fi:
+            if line.startswith("##FASTA"):
+                break
+            if not line.startswith("#") and line.count("\t") >= 8:
+                fo.write(line)
+    bam = keep_bam or os.path.join(tmp, "metat_vs_metag.bam")
+    mm = subprocess.Popen(["minimap2", "-ax", "sr", "-t", str(threads), genome, reads1] + ([reads2] if reads2 else []),
+                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    subprocess.run(["samtools", "sort", "-@", "4", "-o", bam, "-"], stdin=mm.stdout, check=True,
+                   stderr=subprocess.DEVNULL)
+    mm.wait()
+    fc_out = os.path.join(tmp, "fc.txt")
+    cmd = ["featureCounts", "-T", str(threads), "-t", "CDS", "-g", "ID", "-a", clean_gff, "-o", fc_out]
+    if reads2:
+        cmd += ["-p", "--countReadPairs"]
+    subprocess.run(cmd + [bam], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    fc = {}
+    with open(fc_out) as f:
+        for line in f:
+            if line.startswith("#") or line.startswith("Geneid"):
+                continue
+            v = line.rstrip("\n").split("\t")
+            fc[v[0]] = float(v[-1])
+    assigned = total = 0
+    with open(fc_out + ".summary") as f:
+        for line in f:
+            if line.startswith("Status"):
+                continue
+            k, v = line.split("\t")[:2]
+            total += int(v)
+            assigned += int(v) if k == "Assigned" else 0
+    common = sorted(set(fc) & set(abundance))
+    x = [fc[k] for k in common]
+    y = [abundance[k] for k in common]
+    return {"cds_in_gff": len(fc), "catalogue_entries": len(abundance), "common_ids": len(common),
+            "featurecounts_assigned_pct": round(100.0 * assigned / total, 2) if total else 0.0,
+            "spearman_vs_featurecounts": round(spearmanr(x, y).statistic, 4) if len(common) > 2 else None}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
+    rq = sub.add_parser("realquant", help="real data: Spearman of estimates vs minimap2+featureCounts per CDS")
+    rq.add_argument("--genome", required=True, help="metaG assembly the CDS were predicted on")
+    rq.add_argument("--gff", required=True, help="CDS annotation of the metaG assembly (ID attribute = catalogue IDs)")
+    rq.add_argument("--reads1", required=True)
+    rq.add_argument("--reads2")
+    rq.add_argument("--abundance", required=True, help="kallisto abundance.tsv or salmon quant.sf")
+    rq.add_argument("--threads", type=int, default=8)
+    rq.add_argument("--out")
+    rq.add_argument("--keep-bam")
     tc = sub.add_parser("truth-counts", help="true counts from RSEM-simulated read names")
     tc.add_argument("--reads", required=True, help="R1 FASTQ of the RSEM simulation")
     tc.add_argument("--rsem-transcripts", required=True, help="rsem_data/RSEM.reference.transcripts.fa")
@@ -279,6 +334,9 @@ def main():
         sam = getattr(args, "sam", None)
         if args.cmd == "frame":
             res = assess_frame(args.fasta)
+        elif args.cmd == "realquant":
+            res = assess_realquant(args.genome, args.gff, args.reads1, args.reads2, read_abundance(args.abundance),
+                                   args.threads, tmp, args.keep_bam)
         elif args.cmd == "quant":
             if not sam:
                 sam = args.keep_sam or os.path.join(tmp, "quant.sam")
