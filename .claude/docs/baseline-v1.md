@@ -22,6 +22,11 @@ kallisto Spearman = per-truth-transcript estimated vs true read counts (truth fr
 | Simple7 | v1 rnaSPAdes (3.15.0) | 16,132 | 1,670 | 75.8 | 75.1 | 8 | – | – | |
 | Simple7 | **v1 t=0.25** | 15,772 | 1,676 | **79.8** | 75.9 | 0 | 38.8% | 0.965 | 15,651 / 121 |
 | Simple7 | **v1 t=0.5** | 15,733 | 1,669 | **79.4** | 75.6 | 0 | 38.6% | 0.966 | 15,536 / 197 |
+| Medium20 | paper rnaSPAdes | 51,736 | 11,360 | 50.4 | | | | | |
+| Medium20 | paper MetaGT | 45,620 | 9,999 | 59.4 | 56.5 | | | | |
+| Medium20 | v1 rnaSPAdes (3.15.0) | 51,736 | 11,360 | 50.4 | 50.1 | 3 | – | – | |
+| Medium20 | **v1 t=0.25** | 50,349 | 11,293 | **63.1** | 59.9 | 19 | 35.8% | 0.851 | 47,354 / 2,995 |
+| Medium20 | **v1 t=0.5** | 49,875 | 11,180 | **61.1** | 58.2 | 17 | 35.0% | 0.852 | 45,758 / 4,117 |
 
 Observations (Simple7):
 - rnaSPAdes 3.15.0 reproduces the paper's assembly **exactly** (same counts). The assembly step is deterministic and
@@ -34,6 +39,16 @@ Observations (Simple7):
 - kallisto against the catalogue: Spearman 0.965, 98.6% of estimated counts land on catalogue entries matching a
   true transcript.
 - Cost (t=0.25 full run incl. assemblies): 5.2 CPU-hours, peak RSS 16.6 GB.
+
+Observations (Medium20):
+- rnaSPAdes again reproduces the paper exactly.
+- v1 captures **more** than the paper's MetaGT (63.1% at 0.25, 61.1% at 0.5, vs 59.4%), but with ~4.7k more sequences
+  and ~1.3k more unaligned to the truth. Lower precision; the extra entries are partly TransDecoder ORFs (3.0–4.1k vs
+  121–197 on Simple7) and partly more metaG CDS.
+- Genomic misassemblies 17–19 vs 3 for rnaSPAdes (paper reported 7 vs 2 with its own, unknown, procedure).
+- kallisto Spearman drops to 0.85 (Simple7 0.965). Only 91% of estimated counts land on entries matching a true transcript.
+- Threshold 0.25 gives +2 pt capture over 0.5, with ~470 more entries.
+- Cost (t=0.25 incl. assemblies): 8.7 CPU-hours, peak 15.1 GB; COVERED_CDS alone ~1 h single-worker (D1).
 
 ## Real datasets
 
