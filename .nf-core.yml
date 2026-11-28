@@ -37,7 +37,7 @@ template:
   author: Daria Shafranskaya, Andrey Prjibelski
   version: 2.0.0dev
   force: true
-  outdir: /home/andreyp/tmp/claude-1357312/-home-andreyp-metaGT/2aa6fede-3f3e-4aea-8268-9240d4a9a0d0/scratchpad/template/ablab-metagt
+  outdir: .
   skip_features:
     - igenomes
     - gpu

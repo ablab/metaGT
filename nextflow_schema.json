@@ -1,6 +1,6 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/ablab/metagt/master/nextflow_schema.json",
+    "$id": "https://raw.githubusercontent.com/ablab/metagt/main/nextflow_schema.json",
     "title": "ablab/metagt pipeline parameters",
     "description": "Improve a metatranscriptome assembly with a matched metagenome and quantify gene expression",
     "type": "object",
