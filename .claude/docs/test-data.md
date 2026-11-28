@@ -97,13 +97,19 @@ definition and do not compare against Table 2.
 Input read counts on `/abga` match Table 1 exactly: Simple7 5.00M/10M, Medium20 5.77M/10M, Complex32 7.30M/10M pairs.
 
 ### Mock16 references (found 2026-11-28)
-The paper's Mock16 truth set is `metaT/interpro/mock.expressed_transcripts_rep_seq.fasta` (24,507 CDS, NCBI `lcl|<acc>_cds_…`
-headers). Its accessions resolve to 16 GenBank assemblies (several are proxy strains of the Ternus et al. isolates),
-downloaded with GFF to `/abga/work/andreyp/ci_metagt/data/refs/Mock16/` (`mock16_assemblies.tsv`). Members:
-C. matruchotii ATCC 14266, S. epidermidis ATCC 12228, L. gasseri ATCC 33323, E. coli W, S. pyogenes ATCC 19615,
-K. pneumoniae AR_0139, E. hormaechei AR_0365, P. aeruginosa AR_0230, K. aerogenes AR_0161, S. aureus AR_0219,
-C. acnes FDAARGOS_503, M. luteus ATCC 4698, B. linens ATCC 9172, E. faecium E8927, C. difficile 1470 (only 15 CDS in the
-truth set), A. baumannii R7. Real reads are under `/abga/work/andreyp/ci_metagt/data/real/{Mock16,HumanGut,Rumen}/` (ENA, md5-checked).
+`metaT/interpro/mock.expressed_transcripts_rep_seq.fasta` is **not** a nucleotide truth set. It holds 24,507 **protein**
+sequences (Prodigal translations made for InterProScan), an unexplained subset (only 15 *C. difficile* and 94 *L. gasseri*
+entries). Its headers (`lcl|<acc>_cds_<protein>_<n>`) identify the 16 genomes, though. They resolve to these assemblies
+(several are proxy strains of the Ternus et al. isolates): C. matruchotii ATCC 14266, S. epidermidis ATCC 12228,
+L. gasseri ATCC 33323, E. coli W, S. pyogenes ATCC 19615, K. pneumoniae AR_0139, E. hormaechei AR_0365, P. aeruginosa
+AR_0230, K. aerogenes AR_0161, S. aureus AR_0219, C. acnes FDAARGOS_503, M. luteus ATCC 4698, B. linens ATCC 9172,
+E. faecium E8927, C. difficile 1470, A. baumannii R7.
+Downloaded to `/abga/work/andreyp/ci_metagt/data/refs/Mock16/`: genomes + GFF (GCA; `mock16_assemblies.tsv`) and the
+**truth set as the paper describes it ("entire reference set")**: `mock16.all_cds.fna`, 58,602 CDS from NCBI
+`cds_from_genomic` (GCA for 14 genomes, GCF for C. difficile and E. faecium, whose CDS IDs are RefSeq). Same naming as the
+old file; 22,316 of its 24,421 distinct IDs (91%) are in the new set (the rest are presumably annotation-version differences). The paper-era Mock16 assemblies were **not** found, so the Mock16 row of Table 2
+cannot be re-checked.
+Real reads are under `/abga/work/andreyp/ci_metagt/data/real/{Mock16,HumanGut,Rumen}/` (ENA, md5-checked).
 
 ### Paper Table 2 (targets for v2 to match or beat)
 
