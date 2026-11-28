@@ -197,6 +197,10 @@ def validateSamplesheet(List rows) {
             metagenome       : metagAsm as boolean,
             metatranscriptome: metat.any { row -> isSetValue(row[3]) },
         ]
+        def withGff = metagAsm.collect { row -> isSetValue(row[4]) }.unique()
+        if (withGff.size() > 1) {
+            errors << "Group '${group}': either every metagenome assembly has a 'gff' or none does"
+        }
         if (metagAsm && metagReads) {
             warnings << "Group '${group}': a metagenome assembly is provided, so its metagenome reads are ignored"
         }

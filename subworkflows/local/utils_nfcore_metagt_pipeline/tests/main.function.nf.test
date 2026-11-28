@@ -159,6 +159,26 @@ nextflow_function {
         }
     }
 
+    test("error: only some metagenome assemblies of a group have a GFF") {
+        when {
+            function {
+                """
+                input[0] = [
+                    [[id:'M1', group:'g1', type:'metagenome',        strandedness:'auto'], [], [], 'm1.fa', 'm1.gff'],
+                    [[id:'M2', group:'g1', type:'metagenome',        strandedness:'auto'], [], [], 'm2.fa', []],
+                    [[id:'T1', group:'g1', type:'metatranscriptome', strandedness:'auto'], 't1_R1.fq.gz', 't1_R2.fq.gz', [], []],
+                ]
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains("either every metagenome assembly has a 'gff' or none does") } },
+            )
+        }
+    }
+
     test("error: runs of one sample disagree on strandedness") {
         when {
             function {

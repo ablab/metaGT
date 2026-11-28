@@ -3,13 +3,18 @@
 // read pairs -> one rnaSPAdes run. metaSPAdes accepts a single paired-end library, so a group's pairs are
 // concatenated first (CAT_FASTQ, only when there is more than one pair). Rows whose group provides that assembly
 // (meta.assemble == false) are skipped here.
+// Provided assemblies (rows with 'assembly') and the SPAdes outputs are normalised the same way by PREPARE_ASSEMBLY
+// into one plain FASTA per group and type (+ GFF when provided).
 // Also emits the metatranscriptome reads per sample (runs of one sample concatenated) for quantification.
+// Group-level channels carry meta = [id: group, group: group, strandedness: the group's strandedness].
 //
 include { CAT_FASTQ as CAT_FASTQ_METAG    } from '../../../modules/nf-core/cat/fastq/main'
 include { CAT_FASTQ as CAT_FASTQ_METAT    } from '../../../modules/nf-core/cat/fastq/main'
 include { CAT_FASTQ as CAT_FASTQ_SAMPLE   } from '../../../modules/nf-core/cat/fastq/main'
 include { SPADES    as SPADES_METAG       } from '../../../modules/nf-core/spades/main'
 include { SPADES    as SPADES_METAT       } from '../../../modules/nf-core/spades/main'
+include { PREPARE_ASSEMBLY as PREPARE_METAG } from '../../../modules/local/prepare_assembly'
+include { PREPARE_ASSEMBLY as PREPARE_METAT } from '../../../modules/local/prepare_assembly'
 
 workflow ASSEMBLY {
     take:
@@ -57,6 +62,33 @@ workflow ASSEMBLY {
     SPADES_METAT(ch_metat_lib.map { meta, reads -> [meta, reads, [], []] }, [], [])
 
     //
+    // One assembly per group and type: SPAdes output or the provided assemblies (+ GFFs)
+    //
+    def groupMeta = { meta -> [id: meta.group, group: meta.group, strandedness: meta.group_strandedness ?: meta.strandedness] }
+    def ch_provided = ch_samplesheet
+        .filter { _meta, _fq1, _fq2, asm, _gff -> asm }
+        .map { meta, _fq1, _fq2, asm, gff -> [[meta.group, meta.type], meta, asm, gff] }
+        .groupTuple()
+        .map { key, metas, asms, gffs ->
+            // order by sample name so contig order and IDs are stable
+            def rows = [metas, asms, gffs].transpose().sort { row -> row[0].id }
+            [key[1], groupMeta.call(rows[0][0]), rows.collect { row -> row[0].id }, rows.collect { row -> row[1] }, rows.collect { row -> row[2] }.findAll { gff -> gff }]
+        }
+        .branch { type, _meta, _samples, _asms, _gffs ->
+            metag: type == 'metagenome'
+            metat: true
+        }
+
+    PREPARE_METAG(
+        SPADES_METAG.out.scaffolds.map { meta, fa -> [groupMeta.call(meta), [meta.group], [fa], []] }
+            .mix(ch_provided.metag.map { _type, meta, samples, asms, gffs -> [meta, samples, asms, gffs] })
+    )
+    PREPARE_METAT(
+        SPADES_METAT.out.transcripts.map { meta, fa -> [groupMeta.call(meta), [meta.group], [fa], []] }
+            .mix(ch_provided.metat.map { _type, meta, samples, asms, _gffs -> [meta, samples, asms, []] })
+    )
+
+    //
     // Per-sample metatranscriptome reads for quantification (all metaT read rows, also when the
     // group provides its transcriptome)
     //
@@ -75,8 +107,10 @@ workflow ASSEMBLY {
     CAT_FASTQ_SAMPLE(ch_sample_reads.multi)
 
     emit:
-    metag_scaffolds = SPADES_METAG.out.scaffolds                               // [ meta(group), scaffolds.fa.gz ]
-    metat_assembly  = SPADES_METAT.out.transcripts                             // [ meta(group), transcripts.fa.gz ]
+    metag_assembly  = PREPARE_METAG.out.fasta.join(PREPARE_METAG.out.gff, remainder: true)
+        .map { meta, fa, gff -> [meta, fa, gff ?: []] }                       // [ meta(group), fasta, gff or [] ]
+    metag_contigs   = PREPARE_METAG.out.contigs                               // [ meta(group), contigs.tsv ]
+    metat_assembly  = PREPARE_METAT.out.fasta                                 // [ meta(group), fasta ]
     metat_reads     = ch_sample_reads.single.mix(CAT_FASTQ_SAMPLE.out.reads)   // [ meta(sample), [ R1, R2 ] ]
     spades_logs     = SPADES_METAG.out.log.mix(SPADES_METAT.out.log)           // [ meta, log ]
 }
