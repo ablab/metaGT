@@ -82,4 +82,12 @@ D1 scaling of COVERED_CDS (single worker, v1): Simple7 32 s → Medium20 ~1 h �
 
 ## Real datasets
 
-_pending (HumanGut, Rumen); Mock16 cannot run in v1 (single-end)._
+_Pending (HumanGut, Rumen running). Mock16 cannot run in v1 (single-end)._
+
+**v1 cannot process Rumen as shipped.** metaSPAdes finishes (338,076 scaffolds, ~50 min), then PROKKA aborts on 35
+contig IDs longer than 37 characters (C1). Even past that, plain v1's COVERED_CDS would take an estimated 1–2 weeks (D1).
+The Rumen baseline therefore runs v1 with two output-neutral workarounds:
+- `c1_short_ids.py`: truncate the 35 long IDs (drop trailing coverage digits). The scaffolds go in as `--genome` and the
+  rnaSPAdes transcripts from the same failed run as `--transcriptome`; assemblies are unchanged.
+- `V1_PERF=1`: `covered_cds_perf.patch` (byte-identical output on Simple7/Medium20) with 16 workers.
+HumanGut (79,908 scaffolds, 40,619 CDS, no long IDs) runs plain v1.

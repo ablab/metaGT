@@ -1,0 +1,52 @@
+--- a/bin/extract_covered_cds.py	2026-11-28 09:20:39.292578503 +0200
++++ b/bin/extract_covered_cds.py	2026-11-28 09:20:39.306578655 +0200
+@@ -15,13 +15,31 @@
+ import os
+ from traceback import print_exc
+ from multiprocessing import Pool
++from pyfaidx import Fasta
++
++# Baseline perf patch (bugs.md D1/D3), output-identical: open the BAM and the FASTA once per worker process instead
++# of once per CDS (each open re-reads the BAM header/index or the whole .fai, O(#contigs)), and build the .fai
++# before the pool so workers do not race to create it.
++_HANDLES = {}
++
++
++def _bam(path):
++    if ("bam", path) not in _HANDLES:
++        _HANDLES[("bam", path)] = pysam.AlignmentFile(path, "rb")
++    return _HANDLES[("bam", path)]
++
++
++def _fasta(path):
++    if ("fa", path) not in _HANDLES:
++        _HANDLES[("fa", path)] = Fasta(path, as_raw=False)   # what gffutils' Feature.sequence(<str>) builds
++    return _HANDLES[("fa", path)]
+ 
+ 
+ def count_coverage(chr_id, start, end, bam):
+     gene_len = end - start + 1
+     coverage = [0 for _ in range(gene_len)]
+     contig_list = []
+-    for a in pysam.AlignmentFile(bam, "rb").fetch(chr_id, start - 1, end):
++    for a in _bam(bam).fetch(chr_id, start - 1, end):
+         contig_list.append(a.query_name)
+         covered_start = max(a.reference_start + 1, start)
+         covered_end = min(a.reference_end + 1, end)
+@@ -42,7 +60,7 @@
+     gene_cov, contig_list = count_coverage(g.seqid, g.start, g.end, bam)
+     gene_rec = None
+     if gene_cov > threshold:
+-        gene_seq = g.sequence(genome_fasta, use_strand=strand)
++        gene_seq = g.sequence(_fasta(genome_fasta), use_strand=strand)
+         gene_rec = extract_genes(gene_seq, g)
+     return gene_name, gene_cov, gene_rec, contig_list
+ 
+@@ -51,6 +69,7 @@
+     gene_cov_dict = {}
+     gene_records = []
+     used_contigs = set()
++    Fasta(genome_fasta).close()   # build the .fai in the parent, before forking (D3)
+     pool = Pool(threads)
+     results = pool.starmap(process_single_gene,
+                            [(g, bam, genome_fasta, threshold)

@@ -106,8 +106,11 @@ def main():
             r["catalogue"]["metag_cds"] = r["catalogue"]["entries"] - r["catalogue"]["transdecoder_orfs"]
             ab = glob.glob(os.path.join(out, "kallisto", "abudance.tsv"))
             if ab and real:
+                # the genome v1 actually annotated: a pre-built one given with V1_GENOME (run_dir/input) wins
+                genome = (glob.glob(os.path.join(run, "input", "*.genome.fa")) +
+                          glob.glob(os.path.join(out, "spades", "*.scaffolds.fa")))[0]
                 r["quant_kallisto_vs_featurecounts"] = ev(
-                    "realquant", "--genome", glob.glob(os.path.join(out, "spades", "*.scaffolds.fa"))[0],
+                    "realquant", "--genome", genome,
                     "--gff", glob.glob(os.path.join(out, "prokka", "*.gff"))[0],
                     "--reads1", REAL[a.dataset].format(1), "--reads2", REAL[a.dataset].format(2),
                     "--abundance", ab[0], "--threads", a.threads)
