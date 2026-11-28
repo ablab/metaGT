@@ -74,6 +74,7 @@ in tool source code · **[code]** from reading the code (not executed).
 | E5 | 🟠 | No working containers: `process.container = 'metaGT:dev'` doesn't exist, so `-profile docker/singularity` fails for every local module. The README claims Docker support. | nextflow.config:48 | [code] |
 | E6 | 🟡 | Old pins: SPAdes 3.15.0 (2021; 4.x current), FastQC 0.11.9, Prokka 1.13. Unused deps in the env: markdown, pymdown-extensions, pygments. | | [run] |
 | E7 | 🔴 | `bioconda::spades=3.15.0` now resolves with Python ≥ 3.10, and SPAdes < 3.15.4 crashes on it (`AttributeError: module 'collections' has no attribute 'Hashable'`). **Every read-based v1 run fails** at assembly. Baseline workaround: same SPAdes plus `python=3.9`. | spades/main.nf:14 | [run] Simple7 baseline 2026-11-28 |
+| E8 | 🔴 | PROKKA's `bioconda::blast=2.9 bioconda::prokka` resolves to Prokka 1.13 + BLAST 2.9.0, which fails on Prokka's BLAST-v5 databases as soon as there are more than a handful of CDS (`BLAST Database error: Error pre-fetching sequence data`; the stderr is hidden by Prokka, so it only says `Could not run command`). **v1 cannot annotate any real-size assembly.** The toy test passed only because its 2 CDS never hit the failing path. Baseline workaround: Prokka 1.14.6 + BLAST 2.16. | prokka.nf:14 | [run] Simple7 + Medium20 baselines; reproduced with a single blastp |
 
 ## F. UX / docs / outputs
 

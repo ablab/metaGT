@@ -21,7 +21,7 @@ read -r DNA RNA < <(awk -F'\t' -v d="$DS" '$1==d{print $2, $3}' "$HERE/datasets.
 [ -n "${DNA:-}" ] || { echo "unknown dataset $DS" >&2; exit 1; }
 RUN=$BASE/runs/$DS; mkdir -p "$RUN"; cd "$RUN"
 export BASELINE_DIR=$HERE NXF_VER=25.04.4
-resume=""
+resume="-resume"   # always: a rerun after a failure reuses finished tasks (e.g. SPAdes)
 for t in $THRS; do
   tp=""; [ "$t" = "0.25" ] || tp="--threshold $t"
   echo "[$(date -Is)] $DS threshold=$t" | tee -a "$RUN/runs.log"
@@ -30,5 +30,4 @@ for t in $THRS; do
     --outdir "$RUN/out_t$t" -w "$BASE/work/$DS" -ansi-log false $resume > "$RUN/nextflow_t$t.log" 2>&1 \
     && echo "[$(date -Is)] $DS threshold=$t OK" | tee -a "$RUN/runs.log" \
     || { echo "[$(date -Is)] $DS threshold=$t FAILED (see $RUN/nextflow_t$t.log)" | tee -a "$RUN/runs.log"; exit 1; }
-  resume="-resume"
 done
