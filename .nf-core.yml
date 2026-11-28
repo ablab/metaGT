@@ -4,6 +4,8 @@ nf_core_version: 4.2.2
 
 lint:
   files_unchanged:
+    - LICENSE  # keeps the original authors' copyright line
+    - .github/workflows/branch.yml  # repo is ablab/metaGT: HEAD_REPO compared case-insensitively
     - docs/CONTRIBUTING.md
     - CODE_OF_CONDUCT.md
     - assets/nf-core-metagt_logo_light.png
