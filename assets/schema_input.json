@@ -1,8 +1,8 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
-    "$id": "https://raw.githubusercontent.com/ablab/metagt/master/assets/schema_input.json",
+    "$id": "https://raw.githubusercontent.com/ablab/metagt/main/assets/schema_input.json",
     "title": "ablab/metagt pipeline - params.input schema",
-    "description": "Schema for the file provided with params.input",
+    "description": "Schema for the samplesheet provided with params.input. One row per read pair (lane) or provided assembly.",
     "type": "array",
     "items": {
         "type": "object",
@@ -13,21 +13,69 @@
                 "errorMessage": "Sample name must be provided and cannot contain spaces",
                 "meta": ["id"]
             },
+            "group": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "default": "group1",
+                "errorMessage": "Group name may contain only letters, digits, '_', '.' and '-'",
+                "meta": ["group"]
+            },
+            "type": {
+                "type": "string",
+                "enum": ["metagenome", "metatranscriptome"],
+                "errorMessage": "Type must be 'metagenome' or 'metatranscriptome'",
+                "meta": ["type"]
+            },
             "fastq_1": {
                 "type": "string",
                 "format": "file-path",
                 "exists": true,
-                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 1 must be provided, cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q(\\.gz)?$",
+                "errorMessage": "FastQ file for reads 1 cannot contain spaces and must have extension '.fq', '.fastq', '.fq.gz' or '.fastq.gz'"
             },
             "fastq_2": {
                 "type": "string",
                 "format": "file-path",
                 "exists": true,
-                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q\\.gz$",
-                "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq.gz' or '.fastq.gz'"
+                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.f(ast)?q(\\.gz)?$",
+                "errorMessage": "FastQ file for reads 2 cannot contain spaces and must have extension '.fq', '.fastq', '.fq.gz' or '.fastq.gz'"
+            },
+            "assembly": {
+                "type": "string",
+                "format": "file-path",
+                "exists": true,
+                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.(fa|fasta|fna)(\\.gz)?$",
+                "errorMessage": "Assembly must be a FASTA file (.fa, .fasta or .fna, optionally .gz) without spaces in the path"
+            },
+            "gff": {
+                "type": "string",
+                "format": "file-path",
+                "exists": true,
+                "pattern": "^([\\S\\s]*\\/)?[^\\s\\/]+\\.gff3?(\\.gz)?$",
+                "errorMessage": "GFF must have extension '.gff' or '.gff3' (optionally .gz)"
+            },
+            "strandedness": {
+                "type": "string",
+                "enum": ["auto", "unstranded", "forward", "reverse"],
+                "default": "auto",
+                "errorMessage": "Strandedness must be one of 'auto', 'unstranded', 'forward', 'reverse'",
+                "meta": ["strandedness"]
             }
         },
-        "required": ["sample", "fastq_1"]
+        "required": ["sample", "type"],
+        "anyOf": [
+            {
+                "required": ["fastq_1"]
+            },
+            {
+                "required": ["assembly"]
+            }
+        ],
+        "dependentRequired": {
+            "fastq_1": ["fastq_2"],
+            "fastq_2": ["fastq_1"],
+            "gff": ["assembly"]
+        },
+        "errorMessage": "Each row needs paired reads (fastq_1 + fastq_2; single-end input is not supported) or an assembly, and 'gff' requires 'assembly'"
     }
 }

@@ -30,9 +30,22 @@ workflow METAGT {
     def ch_versions = channel.empty()
     def ch_multiqc_files = channel.empty()
     //
-    // MODULE: Run FastQC
+    // MODULE: Run FastQC on every read pair (one row = one pair)
     //
-    FASTQC(ch_samplesheet)
+    def ch_reads = ch_samplesheet
+        .filter { _meta, fq1, _fq2, _asm, _gff -> fq1 }
+        .map { meta, fq1, fq2, _asm, _gff -> [meta.group, meta.type, meta.id, meta, [fq1, fq2]] }
+        .groupTuple(by: [0, 1, 2])
+        .flatMap { _group, _type, _id, metas, pairs ->
+            // runs of one sample get a stable index (sorted by file name)
+            def sorted = [metas, pairs].transpose().sort { m_p -> m_p[1][0].toString() }
+            sorted.withIndex().collect { m_p, i ->
+                def meta = m_p[0]
+                def tag  = meta.type == 'metagenome' ? 'metaG' : 'metaT'
+                [meta + [id: "${meta.group}_${tag}_${meta.id}" + (sorted.size() > 1 ? "_run${i + 1}" : '')], m_p[1]]
+            }
+        }
+    FASTQC(ch_reads)
     ch_multiqc_files = ch_multiqc_files.mix(FASTQC.out.zip.map{ _meta, file -> file })
 
     //

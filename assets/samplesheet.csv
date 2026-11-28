@@ -1,3 +1,6 @@
-sample,fastq_1,fastq_2
-SAMPLE_PAIRED_END,/path/to/fastq/files/AEG588A1_S1_L002_R1_001.fastq.gz,/path/to/fastq/files/AEG588A1_S1_L002_R2_001.fastq.gz
-SAMPLE_SINGLE_END,/path/to/fastq/files/AEG588A4_S4_L003_R1_001.fastq.gz,
+sample,group,type,fastq_1,fastq_2,assembly,gff,strandedness
+site1_dna,site1,metagenome,/path/to/site1_dna_R1.fastq.gz,/path/to/site1_dna_R2.fastq.gz,,,
+site1_rna_t0,site1,metatranscriptome,/path/to/site1_rna_t0_R1.fastq.gz,/path/to/site1_rna_t0_R2.fastq.gz,,,reverse
+site1_rna_t1,site1,metatranscriptome,/path/to/site1_rna_t1_R1.fastq.gz,/path/to/site1_rna_t1_R2.fastq.gz,,,reverse
+site2_mags,site2,metagenome,,,/path/to/site2_mags.fa.gz,/path/to/site2_mags.gff,
+site2_rna,site2,metatranscriptome,/path/to/site2_rna_R1.fastq.gz,/path/to/site2_rna_R2.fastq.gz,,,auto

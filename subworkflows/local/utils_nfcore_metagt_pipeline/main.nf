@@ -86,25 +86,9 @@ workflow PIPELINE_INITIALISATION {
     // Create channel from input file provided through params.input
     //
 
-    channel
-        .fromList(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
-        .map {
-            meta, fastq_1, fastq_2 ->
-                if (!fastq_2) {
-                    return [ meta.id, meta + [ single_end:true ], [ fastq_1 ] ]
-                } else {
-                    return [ meta.id, meta + [ single_end:false ], [ fastq_1, fastq_2 ] ]
-                }
-        }
-        .groupTuple()
-        .map { samplesheet ->
-            validateInputSamplesheet(samplesheet)
-        }
-        .map {
-            meta, fastqs ->
-                return [ meta, fastqs.flatten() ]
-        }
-        .set { ch_samplesheet }
+    def validated = validateSamplesheet(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
+    validated.warnings.each { msg -> log.warn(msg) }
+    ch_samplesheet = channel.fromList(validated.rows)
 
     emit:
     samplesheet = ch_samplesheet
@@ -162,20 +146,95 @@ workflow PIPELINE_COMPLETION {
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
 
-//
-// Validate channels from input samplesheet
-//
-def validateInputSamplesheet(input) {
-    def (metas, fastqs) = input[1..2]
+// A samplesheet cell is empty when nf-schema gives [] (or null/'')
+def isSetValue(v) {
+    return v != null && v != [] && v.toString() != ''
+}
 
-    // Check that multiple runs of the same sample are of the same datatype i.e. single-end / paired-end
-    def endedness_ok = metas.collect{ meta -> meta.single_end }.unique().size == 1
-    if (!endedness_ok) {
-        error("Please check input samplesheet -> Multiple runs of a sample must be of the same datatype i.e. single-end or paired-end: ${metas[0].id}")
+def baseFileName(v) {
+    return v instanceof Path ? v.name : v.toString().tokenize('/')[-1]
+}
+
+//
+// Validate the whole samplesheet (rows from samplesheetToList: [meta, fastq_1, fastq_2, assembly, gff]).
+// Per-row rules live in assets/schema_input.json; the cross-row rules are here. Returns
+// [rows: rows with meta.single_end/group_strandedness/assemble added, warnings: list of messages].
+// meta.assemble: the row's reads go into the group's co-assembly (false when the group provides that assembly).
+//
+def validateSamplesheet(List rows) {
+    def errors   = []
+    def warnings = []
+
+    rows.each { row ->
+        def (meta, fq1, fq2, asm, gff) = row
+        if (isSetValue(fq1) && isSetValue(asm)) {
+            errors << "Sample '${meta.id}' (${meta.type}): a row has either reads or an assembly, not both"
+        }
+        if (isSetValue(gff) && meta.type != 'metagenome') {
+            errors << "Sample '${meta.id}': 'gff' is only allowed with a metagenome assembly"
+        }
     }
 
-    return [ metas[0], fastqs ]
+    // The same file must not appear twice
+    def files = rows.collectMany { row -> row[1..3].findAll { v -> isSetValue(v) }.collect { v -> v.toString() } }
+    files.countBy { f -> f }.findAll { _f, n -> n > 1 }.each { f, _n -> errors << "File used more than once: ${f}" }
+
+    def groupStrandedness = [:]
+    def groupHasAsm = [:]   // [group: [type: true]] -> reads of that type are not assembled
+    rows.groupBy { row -> row[0].group }.each { group, grows ->
+        def metag      = grows.findAll { row -> row[0].type == 'metagenome' }
+        def metat      = grows.findAll { row -> row[0].type == 'metatranscriptome' }
+        def metagAsm   = metag.findAll { row -> isSetValue(row[3]) }
+        def metagReads = metag.findAll { row -> isSetValue(row[1]) }
+        def metatReads = metat.findAll { row -> isSetValue(row[1]) }
+        if (!metag) {
+            errors << "Group '${group}': needs at least one metagenome row (reads or assembly)"
+        }
+        if (!metatReads) {
+            errors << "Group '${group}': needs metatranscriptome reads (they are quantified against the catalogue)"
+        }
+        groupHasAsm[group] = [
+            metagenome       : metagAsm as boolean,
+            metatranscriptome: metat.any { row -> isSetValue(row[3]) },
+        ]
+        if (metagAsm && metagReads) {
+            warnings << "Group '${group}': a metagenome assembly is provided, so its metagenome reads are ignored"
+        }
+        ['metagenome', 'metatranscriptome'].each { type ->
+            def gz = grows.findAll { row -> row[0].type == type && isSetValue(row[1]) }
+                .collectMany { row -> [row[1], row[2]] }
+                .collect { f -> baseFileName(f).endsWith('.gz') }
+                .unique()
+            if (gz.size() > 1) {
+                errors << "Group '${group}': ${type} reads mix gzipped and uncompressed FASTQ; use one or the other"
+            }
+        }
+        // One strandedness per group for assembly; disagreeing samples fall back to unstranded
+        def strand = metatReads.collect { row -> row[0].strandedness }.unique()
+        metatReads.groupBy { row -> row[0].id }.each { sample, srows ->
+            if (srows.collect { row -> row[0].strandedness }.unique().size() > 1) {
+                errors << "Sample '${sample}' (group '${group}'): its read rows disagree on strandedness"
+            }
+        }
+        if (strand.size() > 1) {
+            warnings << "Group '${group}': metatranscriptome samples disagree on strandedness (${strand.join(', ')}); assembling as unstranded"
+            groupStrandedness[group] = 'unstranded'
+        } else {
+            groupStrandedness[group] = strand ? strand[0] : 'auto'
+        }
+    }
+
+    if (errors) {
+        error("Samplesheet check failed:\n  - " + errors.unique().join("\n  - "))
+    }
+    def out = rows.collect { row ->
+        def (meta, fq1, fq2, asm, gff) = row
+        def assemble = isSetValue(fq1) && !groupHasAsm[meta.group][meta.type]
+        [meta + [single_end: false, group_strandedness: groupStrandedness[meta.group], assemble: assemble], fq1, fq2, asm, gff]
+    }
+    return [rows: out, warnings: warnings]
 }
+
 //
 // Generate methods description for MultiQC
 //

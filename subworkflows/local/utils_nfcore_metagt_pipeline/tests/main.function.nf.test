@@ -1,0 +1,181 @@
+nextflow_function {
+
+    name "Test validateSamplesheet"
+    script "../main.nf"
+    function "validateSamplesheet"
+    tag "subworkflows"
+    tag "utils_nfcore_metagt_pipeline"
+
+    // Rows as samplesheetToList returns them: [meta, fastq_1, fastq_2, assembly, gff]; empty cells are [].
+    // Paths are plain strings here: the function never touches the files.
+
+    test("one group: metaG reads + two metaT samples") {
+        when {
+            function {
+                """
+                input[0] = [
+                    [[id:'G1', group:'g1', type:'metagenome',        strandedness:'auto'], 'g1_R1.fq.gz', 'g1_R2.fq.gz', [], []],
+                    [[id:'T1', group:'g1', type:'metatranscriptome', strandedness:'auto'], 't1_R1.fq.gz', 't1_R2.fq.gz', [], []],
+                    [[id:'T2', group:'g1', type:'metatranscriptome', strandedness:'auto'], 't2_R1.fq.gz', 't2_R2.fq.gz', [], []],
+                ]
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.rows.size() == 3 },
+                { assert function.result.warnings == [] },
+                { assert function.result.rows.every { row -> row[0].assemble && !row[0].single_end && row[0].group_strandedness == 'auto' } },
+            )
+        }
+    }
+
+    test("provided metaG assembly wins over metaG reads; provided metaT assembly keeps reads for quantification") {
+        when {
+            function {
+                """
+                input[0] = [
+                    [[id:'A',  group:'g1', type:'metagenome',        strandedness:'auto'], [], [], 'mags.fa', 'mags.gff'],
+                    [[id:'G1', group:'g1', type:'metagenome',        strandedness:'auto'], 'g1_R1.fq.gz', 'g1_R2.fq.gz', [], []],
+                    [[id:'TA', group:'g1', type:'metatranscriptome', strandedness:'auto'], [], [], 'transcripts.fa', []],
+                    [[id:'T1', group:'g1', type:'metatranscriptome', strandedness:'auto'], 't1_R1.fq.gz', 't1_R2.fq.gz', [], []],
+                ]
+                """
+            }
+        }
+        then {
+            def assemble = function.result.rows.collectEntries { row -> [row[0].id, row[0].assemble] }
+            assertAll(
+                { assert function.success },
+                { assert assemble == [A: false, G1: false, TA: false, T1: false] },
+                { assert function.result.warnings.size() == 1 },
+                { assert function.result.warnings[0].contains("metagenome reads are ignored") },
+            )
+        }
+    }
+
+    test("two groups, disagreeing strandedness falls back to unstranded") {
+        when {
+            function {
+                """
+                input[0] = [
+                    [[id:'G1', group:'g1', type:'metagenome',        strandedness:'auto'],    'g1_R1.fq', 'g1_R2.fq', [], []],
+                    [[id:'T1', group:'g1', type:'metatranscriptome', strandedness:'reverse'], 't1_R1.fq', 't1_R2.fq', [], []],
+                    [[id:'G2', group:'g2', type:'metagenome',        strandedness:'auto'],    'g2_R1.fq', 'g2_R2.fq', [], []],
+                    [[id:'T2', group:'g2', type:'metatranscriptome', strandedness:'reverse'], 't2_R1.fq', 't2_R2.fq', [], []],
+                    [[id:'T3', group:'g2', type:'metatranscriptome', strandedness:'forward'], 't3_R1.fq', 't3_R2.fq', [], []],
+                ]
+                """
+            }
+        }
+        then {
+            def strand = function.result.rows.collectEntries { row -> [row[0].id, row[0].group_strandedness] }
+            assertAll(
+                { assert function.success },
+                { assert strand == [G1: 'reverse', T1: 'reverse', G2: 'unstranded', T2: 'unstranded', T3: 'unstranded'] },
+                { assert function.result.warnings.any { w -> w.contains("Group 'g2'") && w.contains("assembling as unstranded") } },
+            )
+        }
+    }
+
+    test("lanes of one sample are allowed") {
+        when {
+            function {
+                """
+                input[0] = [
+                    [[id:'G1', group:'g1', type:'metagenome',        strandedness:'auto'], 'g1_L1_R1.fq.gz', 'g1_L1_R2.fq.gz', [], []],
+                    [[id:'G1', group:'g1', type:'metagenome',        strandedness:'auto'], 'g1_L2_R1.fq.gz', 'g1_L2_R2.fq.gz', [], []],
+                    [[id:'T1', group:'g1', type:'metatranscriptome', strandedness:'auto'], 't1_R1.fq.gz', 't1_R2.fq.gz', [], []],
+                ]
+                """
+            }
+        }
+        then {
+            assert function.success
+        }
+    }
+
+    test("error: group without metatranscriptome reads") {
+        when {
+            function {
+                """
+                input[0] = [
+                    [[id:'G1', group:'g1', type:'metagenome',        strandedness:'auto'], 'g1_R1.fq.gz', 'g1_R2.fq.gz', [], []],
+                    [[id:'TA', group:'g1', type:'metatranscriptome', strandedness:'auto'], [], [], 'transcripts.fa', []],
+                ]
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains("Group 'g1': needs metatranscriptome reads") } },
+            )
+        }
+    }
+
+    test("error: group without metagenome") {
+        when {
+            function {
+                """
+                input[0] = [
+                    [[id:'T1', group:'g1', type:'metatranscriptome', strandedness:'auto'], 't1_R1.fq.gz', 't1_R2.fq.gz', [], []],
+                ]
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains("needs at least one metagenome row") } },
+            )
+        }
+    }
+
+    test("error: reads and assembly on one row, gff on a metatranscriptome row, file reuse, mixed compression") {
+        when {
+            function {
+                """
+                input[0] = [
+                    [[id:'G1', group:'g1', type:'metagenome',        strandedness:'auto'], 'g1_R1.fq.gz', 'g1_R2.fq.gz', 'g1.fa', []],
+                    [[id:'G2', group:'g1', type:'metagenome',        strandedness:'auto'], 'g2_R1.fq',    'g2_R2.fq',    [], []],
+                    [[id:'TA', group:'g1', type:'metatranscriptome', strandedness:'auto'], [], [], 'tr.fa', 'tr.gff'],
+                    [[id:'T1', group:'g1', type:'metatranscriptome', strandedness:'auto'], 't1_R1.fq.gz', 't1_R2.fq.gz', [], []],
+                    [[id:'T2', group:'g1', type:'metatranscriptome', strandedness:'auto'], 't1_R1.fq.gz', 't2_R2.fq.gz', [], []],
+                ]
+                """
+            }
+        }
+        then {
+            def out = function.stdout.join('\n')
+            assertAll(
+                { assert function.failed },
+                { assert out.contains("a row has either reads or an assembly") },
+                { assert out.contains("'gff' is only allowed with a metagenome assembly") },
+                { assert out.contains("File used more than once: t1_R1.fq.gz") },
+                { assert out.contains("metagenome reads mix gzipped and uncompressed FASTQ") },
+            )
+        }
+    }
+
+    test("error: runs of one sample disagree on strandedness") {
+        when {
+            function {
+                """
+                input[0] = [
+                    [[id:'G1', group:'g1', type:'metagenome',        strandedness:'auto'],    'g1_R1.fq.gz', 'g1_R2.fq.gz', [], []],
+                    [[id:'T1', group:'g1', type:'metatranscriptome', strandedness:'forward'], 't1a_R1.fq.gz', 't1a_R2.fq.gz', [], []],
+                    [[id:'T1', group:'g1', type:'metatranscriptome', strandedness:'reverse'], 't1b_R1.fq.gz', 't1b_R2.fq.gz', [], []],
+                ]
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.failed },
+                { assert function.stdout.any { line -> line.contains("Sample 'T1' (group 'g1'): its read rows disagree on strandedness") } },
+            )
+        }
+    }
+}

@@ -1,0 +1,4 @@
+sample,group,type,fastq_1,fastq_2,assembly,gff,strandedness
+G1,cacnes,metagenome,/abga/work/andreyp/ci_metagt/data/ci_subset/simple7_cacnes_400k/metaG_R1.fastq.gz,/abga/work/andreyp/ci_metagt/data/ci_subset/simple7_cacnes_400k/metaG_R2.fastq.gz,,,
+S1,cacnes,metatranscriptome,/abga/work/andreyp/ci_metagt/data/ci_subset/simple7_cacnes_400k/metaT_S1_R1.fastq.gz,/abga/work/andreyp/ci_metagt/data/ci_subset/simple7_cacnes_400k/metaT_S1_R2.fastq.gz,,,
+S2,cacnes,metatranscriptome,/abga/work/andreyp/ci_metagt/data/ci_subset/simple7_cacnes_400k/metaT_S2_R1.fastq.gz,/abga/work/andreyp/ci_metagt/data/ci_subset/simple7_cacnes_400k/metaT_S2_R2.fastq.gz,,,
