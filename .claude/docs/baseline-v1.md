@@ -33,7 +33,7 @@ quantification. "Detected" includes only truth transcripts with a non-zero estim
 | Complex32 | paper MetaGT | 72,148 | 5,950 | 58.7 | 56.4 | | 37.9% | | 69,979 / 2,169 |
 | Complex32 | v1 rnaSPAdes (3.15.0) | 90,882 | 8,656 | 50.0 | 49.3 | 28 | – | – | |
 | Complex32 | **v1 t=0.25** | 84,838 | 8,615 | **63.0** | 60.6 | 44 | 35.2% | 0.589 / 0.882 | 73,418 / 11,420 |
-| Complex32 | **v1 t=0.5** | _running_ | | | | | | | |
+| Complex32 | **v1 t=0.5** | 83,911 | 8,484 | **61.3** | 59.0 | 41 | 34.2% | 0.596 / 0.877 | 70,528 / 13,383 |
 
 The paper rows are recomputed by `metagt_eval.py` from the paper-era outputs (`/abga/work/andreyp/ci_metagt/paper_assemblies`).
 They match Table 2 exactly.
@@ -60,7 +60,7 @@ Observations (Medium20):
 - Threshold 0.25 gives +2 pt capture over 0.5, with ~470 more entries.
 - Cost (t=0.25 incl. assemblies): 8.7 CPU-hours, peak 15.1 GB; COVERED_CDS alone ~1 h single-worker (D1).
 
-Observations (Complex32, t=0.25; t=0.5 running):
+Observations (Complex32):
 - rnaSPAdes 3.15.0 is near-identical to the paper's (90,882 vs 90,883 transcripts). 99.6% of sequences are identical,
   and 163 of the 370 that differ are reverse complements. Likely multithreading nondeterminism; capture is 50.0 vs 50.1.
 - v1 captures **63.0%** vs the paper's 58.7%, again at lower precision: 12.7k more entries, 2.7k more unaligned.
@@ -69,13 +69,16 @@ Observations (Complex32, t=0.25; t=0.5 running):
     paper "unaligned" ones.
   - The paper-era output has **0** TD ORFs on Simple7 and 103 on Medium20 (v1: 121 and 2,995).
   - metaG CDS: 73,418 vs 69,979 (Prokka 1.14.6 vs paper-era Prokka, and threshold 0.25 vs 0.5).
-- Misassemblies 44 vs 28 for rnaSPAdes.
+- At t=0.5 (the paper's threshold), metaG CDS are 70,528, close to the paper-era 69,979. The TD branch stays ~6×
+  larger (13,383 vs 2,169), so the excess there is H3, not the threshold. Capture 61.3% (t=0.25: 63.0%).
+- Misassemblies 41–44 vs 28 for rnaSPAdes.
 - kallisto Spearman (all) drops to **0.59** (Medium20 0.85, Simple7 0.97). Only 60% of truth transcripts get an
   estimate. On detected transcripts it is 0.88 (Medium20 0.988), so quantification itself also degrades.
   - Hypothesis, not checked: strain-level near-duplicates in Complex32. MMseqs2 dereplication collapses strain copies
     of a gene into one entry, which the evaluator assigns to a single truth transcript. kallisto also splits reads
     between near-identical entries. v2 needs a strain-aware quantification check before reading much into this.
-- Cost (t=0.25, assemblies cached): 14 CPU-hours, peak 16.4 GB. **COVERED_CDS 4 h 41 min** single-worker, Prokka 29 min.
+- Cost (t=0.25, assemblies cached): 14 CPU-hours, peak 16.4 GB. **COVERED_CDS 4 h 41 min** single-worker (4 h 53 min
+  at t=0.5), Prokka 29 min.
   rnaSPAdes (28 min) and metaSPAdes (15 min) are from an earlier, failed attempt.
 
 D1 scaling of COVERED_CDS (single worker, v1): Simple7 32 s → Medium20 ~1 h → Complex32 4 h 41 min.
