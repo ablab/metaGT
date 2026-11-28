@@ -93,12 +93,12 @@ No ground truth on real data. The paper protocol is used instead:
 |---|---|---|---|---|---|---|---|
 | HumanGut | v1 rnaSPAdes (3.15.0) | 84,427 | – | 6.1 | 0.1 | – | – |
 | HumanGut | **v1 t=0.25** | 77,353 | 13,282 / 64,071 | 32.4 | 32.3 | 6.3% | 0.952 (13,282 CDS) |
-| HumanGut | v1 t=0.5 | _running_ | | | | | |
+| HumanGut | **v1 t=0.5** | 78,397 | 8,975 / 69,422 | 21.9 | 21.9 | 4.1% | 0.954 (8,975 CDS) |
 | Rumen | v1 (workarounds below) | _running_ | | | | | |
 
 Mock16 cannot run in v1 (single-end).
 
-Observations (HumanGut, t=0.25):
+Observations (HumanGut):
 - The metaG assembly is small: 79,908 scaffolds with 40,619 Prokka CDS. Only 13,282 of those CDS (33%) are covered
   ≥ 25% by a transcript and enter the catalogue. featureCounts assigns just 30.2% of metaT fragments to a metaG CDS.
   Most of the expressed community is not in the metaG assembly.
@@ -108,9 +108,11 @@ Observations (HumanGut, t=0.25):
   metaG CDS, consistent with C13 (minus-strand CDS stored antisense).
 - rnaSPAdes "no-extra" is 0.1%. Real transcripts almost always run past the CDS (UTRs, operons), unlike the CDS-only
   simulations. This is the realism D12 asks the real datasets for, and the case the v2 extraction (D13) must handle.
-- Kallisto vs featureCounts on the shared CDS: Spearman 0.952.
-- Cost: 6.7 CPU-hours, peak 10.6 GB. metaSPAdes 10 min, rnaSPAdes 9 min, Prokka 20 min, **COVERED_CDS 2 h 19 min**
-  single-worker.
+- Threshold 0.5 takes over a third fewer metaG CDS (8,975 vs 13,282). The transcripts that no longer count as "used"
+  turn into ~5.4k extra TD ORFs, for 1k more entries overall.
+- Kallisto vs featureCounts on the shared CDS: Spearman 0.952–0.954.
+- Cost (t=0.25): 6.7 CPU-hours, peak 10.6 GB. metaSPAdes 10 min, rnaSPAdes 9 min, Prokka 20 min, **COVERED_CDS
+  2 h 19 min** single-worker (1 h 49 min at t=0.5).
 
 **v1 cannot process Rumen as shipped.** metaSPAdes finishes (338,076 scaffolds, ~50 min), then PROKKA aborts on 35
 contig IDs longer than 37 characters (C1). Even past that, plain v1's COVERED_CDS would take an estimated 1–2 weeks (D1).
