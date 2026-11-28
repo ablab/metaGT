@@ -81,7 +81,8 @@ Observations (Complex32):
   at t=0.5), Prokka 29 min.
   rnaSPAdes (28 min) and metaSPAdes (15 min) are from an earlier, failed attempt.
 
-D1 scaling of COVERED_CDS (single worker, v1): Simple7 32 s → Medium20 ~1 h → Complex32 4 h 41 min.
+D1 scaling of COVERED_CDS (single worker, v1): Simple7 32 s → Medium20 ~1 h → Complex32 4 h 41 min → HumanGut
+2 h 19 min. With `covered_cds_perf.patch` and 16 workers: Medium20 6 s, Rumen (283k CDS × 338k contigs) **36 s**.
 
 ## Real datasets
 
@@ -97,7 +98,12 @@ No ground truth on real data. The paper protocol is used instead:
 | HumanGut | v1 rnaSPAdes (3.15.0) | 84,427 | – | 6.1 | 0.1 | – | – |
 | HumanGut | **v1 t=0.25** | 77,353 | 13,282 / 64,071 | 32.4 | 32.3 | 6.3% | 0.952 (13,282 CDS) |
 | HumanGut | **v1 t=0.5** | 78,397 | 8,975 / 69,422 | 21.9 | 21.9 | 4.1% | 0.954 (8,975 CDS) |
-| Rumen | v1 (workarounds below) | _running_ | | | | | |
+| Rumen | v1 rnaSPAdes (3.15.0) | 330,315 | – | 12.7 | 0.8 | – | – |
+| Rumen | **v1 t=0.25** † | 179,666 | 96,760 / 82,906 | 33.8 | 33.8 | 20.7% | 0.984 (96,760 CDS) |
+| Rumen | **v1 t=0.5** † | 168,284 | 77,572 / 90,712 | 27.1 | 27.1 | 17.4% | 0.986 (77,572 CDS) |
+
+† with the output-neutral workarounds listed below. Paper (Rumen as "SnailGut"): ρ > 0.98 vs Prodigal + minimap2 +
+featureCounts. v1 reproduces that.
 
 Mock16 cannot run in v1 (single-end).
 
@@ -126,3 +132,35 @@ The Rumen baseline therefore runs v1 with two output-neutral workarounds:
 - `V1_GFF`: Prokka's own GFF from the stopped PROKKA task. Annotation took 67 min, then its `tbl2asn` step (GenBank
   output metaGT never reads) ran for 2 h 44 min and was stopped (D4). MINIMAP2 stayed cached.
 HumanGut (79,908 scaffolds, 40,619 CDS, no long IDs) runs plain v1.
+
+Observations (Rumen):
+- metaG: 338,076 scaffolds, 283,188 Prokka CDS. metaT: 330,315 rnaSPAdes transcripts. Of the CDS, 96,760 (34%) at
+  0.25 and 77,572 (27%) at 0.5 enter the catalogue. featureCounts assigns 26.7% of metaT fragments to a metaG CDS.
+- TD ORFs are 46% (t=0.25) to 54% (t=0.5) of the catalogue, less dominant than on HumanGut (83–89%) because the
+  Rumen metaG assembly is far larger.
+- The catalogue (168–180k) is about half the rnaSPAdes size. Unused transcripts without a TransDecoder ORF, or failing
+  the hard-coded len ≥ 300 / cov ≥ 1 filter (C4), are dropped.
+- Reverse-only: 37,170 / 96,760 = 38% (t=0.25) and 29,230 / 77,572 = 38% (t=0.5) of the metaG CDS. C13 again; the
+  rate is the same on every dataset.
+- rnaSPAdes no-extra 0.8%: transcripts extend past CDS (UTRs/operons), as on HumanGut.
+- Kallisto vs featureCounts Spearman 0.984–0.986 on the shared CDS.
+- Cost: metaSPAdes 53 min (peak 17.6 GB), rnaSPAdes 33 min, Prokka annotation 67 min (+ the stalled tbl2asn, D4),
+  COVERED_CDS 36 s (patched, 16 workers), kallisto index 2.7 min. Recorded CPU (t=0.25, excl. Prokka): 15.5 h.
+
+## Summary for v2
+
+1. **v1 already beats paper Table 2 on capture** for all three simulations at either threshold (t=0.5: 79.4 / 61.1 /
+   61.3% vs 79.0 / 59.4 / 58.7%), but with more entries and more unaligned ones. The acceptance criterion "≥ Table 2
+   and ≥ baseline, with higher precision than baseline" pulls two ways: fixing H3 removes ORFs that also add capture.
+   Some criteria cannot be checked as worded (Table 2 misassemblies, "completeness ≥ paper"). See open decision O1 in
+   revamp-plan.md.
+2. **Precision loss comes from the TransDecoder branch (H3).** It has 5–30× more ORFs than the paper-era output on the
+   simulations, and makes up 46–89% of the catalogue on real data.
+3. **C13 is universal:** ~35–39% of the catalogue on simulations and ~37–38% of the metaG CDS on real data are stored
+   antisense.
+4. **Real transcripts run past CDS** (rnaSPAdes no-extra 0.1–0.8%), which the CDS-only simulations never exercise. The
+   v2 extraction (D13) and the C2/C6 fixes need real-data checks.
+5. **Quantification:** fine on Simple7/Medium20 (detected-only ρ 0.99) and on real data vs featureCounts (0.95–0.99),
+   weaker on Complex32 (0.88 detected-only). The strain-collapse hypothesis is unchecked.
+6. **Performance/robustness:** COVERED_CDS (D1) dominates runtime and is fixed by a ~20-line handle cache. Prokka
+   breaks on real metaSPAdes IDs (C1) and stalls in tbl2asn (D4), which supports D3 (Bakta) or pyrodigal.

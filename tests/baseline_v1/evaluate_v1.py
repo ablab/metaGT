@@ -85,7 +85,8 @@ def main():
     run = os.path.join(a.base, "baseline_v1", "runs", a.dataset)
     out = os.path.join(run, "out_t%s" % a.threshold)
     rep = glob.glob(os.path.join(out, "rep_seq", "*.rep_seq.fasta"))[0]
-    rna = glob.glob(os.path.join(out, "spades", "*.transcripts.fa"))[0]
+    rna = (glob.glob(os.path.join(out, "spades", "*.transcripts.fa")) +   # or given with V1_TRANSCRIPTOME
+           glob.glob(os.path.join(run, "input", "*.transcriptome.fa")))[0]
     # Prokka outputs: from the run, or given with V1_GFF (run_dir/input/*.prokka.{gff,ffn}, Prokka skipped)
     prokka = lambda ext: (glob.glob(os.path.join(out, "prokka", "*." + ext)) +
                           glob.glob(os.path.join(run, "input", "*.prokka." + ext)))[0]

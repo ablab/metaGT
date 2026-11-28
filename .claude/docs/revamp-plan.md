@@ -40,25 +40,29 @@ Bug IDs (A1, B2, C13, H2, …) refer to [bugs.md](bugs.md); datasets to [test-da
 
 ## Phase 0: freeze, baseline, test data (old repo; no behaviour change)
 
-- [ ] Tag `70395bb` → `v1.0.0` / `paper-2022`; create the `legacy-v1` branch. Add a README note that v1 needs
-      Nextflow ≤ 25.04 and TransDecoder ≤ 5.5.0 (E1).
-- [ ] **Real data download** (lab benchmark dir): SRA Mock16 (SRR10175826/SRR10175815; effectively single-end 75 bp),
+- [x] Tag `70395bb` → `v1.0.0`; `legacy-v1` branch created. _(README note that v1 needs Nextflow ≤ 25.04 and
+      TransDecoder ≤ 5.5.0 (E1): pending; goes with the v2 README since `main` stays untouched.)_
+- [x] **Real data download** (lab benchmark dir): SRA Mock16 (SRR10175826/SRR10175815; effectively single-end 75 bp),
       HumanGut (SRR5947833/SRR5947907), Rumen (SRR8397925/SRR8416101) via `fasterq-dump`. Locate the
       **Mock16 reference genomes** (Ternus et al. 2021 / PRJNA573690).
-- [ ] **Baseline runs** of the old code (Nextflow 25.04 + overrides: TransDecoder 5.5.0, a kallisto that runs on AVX2)
+- [x] **Baseline runs** of the old code (Nextflow 25.04 + overrides: TransDecoder 5.5.0, a kallisto that runs on AVX2)
       on Simple7/Medium20/Complex32 (`/abga` base7/base20/complex35), HumanGut and Rumen. Mock16 cannot run (single-end).
       Run both current `main` (0.25) and `--threshold 0.5` by patching a scratch copy. Record the paper metrics
       (captured ≥ 95% single alignment, unaligned, misassemblies), catalogue precision, kallisto correlation,
-      runtime and memory. **Compare against paper Table 2.**
-- [ ] **Benchmark kit** = Tier 3 of [testing.md](testing.md) (`tests/github/`, IsoQuant-style). It follows the paper protocol
+      runtime and memory. **Compare against paper Table 2.** _Done 2026-11-28: [baseline-v1.md](baseline-v1.md). Rumen
+      needed output-neutral workarounds (C1 IDs, D1 perf patch, D4 ready GFF)._
+- [~] **Benchmark kit** = Tier 3 of [testing.md](testing.md) (`tests/github/`, IsoQuant-style). It follows the paper protocol
       (test-data.md §Evaluation): truth builders (expressed genes from RSEM TPM; counts from read names), the
       captured-transcripts metric at 95%, the genomic misassembly check, rnaQUAST, CDS completeness for real data,
       quantification correlation (truth for sims; Spearman vs Prodigal+featureCounts for real data). Also a
       **strand-aware check**: catalogue CDS must translate without internal stops (catches C13-type bugs).
-- [ ] **CI dataset**: cut from `/abga` base7/Base7_2 (identical to Zenodo Simple7; cite Zenodo for provenance):
+      _Done: `tests/github/metagt_eval.py` (capture, misassembly, frame, quant incl. detected-only, realquant,
+      truth-counts). Pending: rnaQUAST, the YAML/run_pipeline.py runner (built with v2)._
+- [~] **CI dataset**: cut from `/abga` base7/Base7_2 (identical to Zenodo Simple7; cite Zenodo for provenance):
       1–2 small replicons, reads selected by read name, ~20–30× metaG, two disjoint metaT read subsets = 2 samples,
       plus a tiny **single-end** variant. A few MB, committed under `assets/test/` (or a GitHub release asset).
-      Include truth GFF and counts so CI can assert sanity thresholds.
+      Include truth GFF and counts so CI can assert sanity thresholds. _Built: `tests/data/make_ci_subset.py` →
+      `/abga/.../ci_subset/simple7_cacnes_400k` (23 MB). Pending: single-end variant, hosting (with v2 scaffolding)._
 
 ## Phase 1: metaGT v2.0.0 on the nf-core template
 
@@ -177,4 +181,13 @@ Developed under `ablab/metaGT` to nf-core standards; transferred to the nf-core 
 
 ## Open decisions
 
-None at the moment (decided 2026-11-27/28; D6 was superseded by the samplesheet design and D7 folded into the 1d extraction spec). Add new ones here as they come up.
+D1–D20 decided 2026-11-27/28 (D6 was superseded by the samplesheet design and D7 folded into the 1d extraction spec).
+
+- **O1 (from the Phase-0 baseline, 2026-11-28): concrete acceptance numbers for v2.0.0.** v1 already exceeds Table 2
+  capture, so the bar is set by the baseline (baseline-v1.md). Proposal:
+  - capture ≥ v1 at t=0.5, the paper's setting (79.4 / 61.1 / 61.3%), with at most 1 pt loss allowed if H3 removes
+    ORF-only captures;
+  - precision: #unaligned ≤ paper-era MetaGT (1,628 / 9,999 / 5,950);
+  - misassemblies ≤ v1 t=0.5 under our definition (0 / 17 / 41), since Table 2's are not reproducible;
+  - real data: Rumen Spearman vs featureCounts ≥ 0.98, HumanGut ≥ v1 (0.95). Completeness is reported, not gated
+    (no paper number to compare).
