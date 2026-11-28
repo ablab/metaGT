@@ -108,7 +108,7 @@ Observations (HumanGut):
   metaG CDS, consistent with C13 (minus-strand CDS stored antisense).
 - rnaSPAdes "no-extra" is 0.1%. Real transcripts almost always run past the CDS (UTRs, operons), unlike the CDS-only
   simulations. This is the realism D12 asks the real datasets for, and the case the v2 extraction (D13) must handle.
-- Threshold 0.5 takes over a third fewer metaG CDS (8,975 vs 13,282). The transcripts that no longer count as "used"
+- Threshold 0.5 takes 32% fewer metaG CDS (8,975 vs 13,282). The transcripts that no longer count as "used"
   turn into ~5.4k extra TD ORFs, for 1k more entries overall.
 - Kallisto vs featureCounts on the shared CDS: Spearman 0.952–0.954.
 - Cost (t=0.25): 6.7 CPU-hours, peak 10.6 GB. metaSPAdes 10 min, rnaSPAdes 9 min, Prokka 20 min, **COVERED_CDS
