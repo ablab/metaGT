@@ -2,7 +2,7 @@
 # Run metaGT v1.0.0 (tag) as the Phase-0 baseline on one dataset, at one or more CDS coverage thresholds.
 # Usage: run_v1_baseline.sh <dataset from datasets.tsv> [thresholds, default: "0.25 0.5"]
 # Optional environment:
-#   V1_PERF=1           use covered_cds_perf.patch (output-identical, bugs.md D1/D3) and 16 COVERED_CDS workers.
+#   V1_PERF=1           use covered_cds_perf.patch (output-identical, bugs.md P1/P3) and 16 COVERED_CDS workers.
 #                       Needed for Rumen, where plain v1's COVERED_CDS would take an estimated 1-2 weeks.
 #   V1_GENOME=<fa>      give v1 a pre-built metagenome assembly (--genome) instead of --dna_reads, e.g. metaSPAdes
 #                       scaffolds with IDs shortened for Prokka (C1, see c1_short_ids.py).

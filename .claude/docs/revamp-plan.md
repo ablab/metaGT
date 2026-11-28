@@ -1,203 +1,316 @@
 # metaGT — revamp plan
 
-Bug IDs (A1, B2, C13, H2, …) refer to [bugs.md](bugs.md); datasets to [test-data.md](test-data.md).
+Bug IDs (A1, B2, C13, P1, …) refer to [bugs.md](bugs.md). Performance bugs are **P1–P4**; **D-numbers are decisions**.
+Datasets are described in [test-data.md](test-data.md).
+Revised 2026-11-29 after an independent review; see [Review log](#review-log-2026-11-29).
 
-## Decisions taken (2026-11-27)
+## Decisions
 
-| ID  | Decision                                                                                                                                                                                                                                                                                      |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | **Re-scaffold on the current nf-core template** and port the logic. Do not migrate the 2021 tree.                                                                                                                                                                                             |
-| R   | **No "rescue" release.** Go straight to the fixed algorithm. The old code serves only as a **baseline**. Next release is **v2.0.0** (breaking: CLI, inputs, outputs).                                                                                                                         |
-| D3  | **Bakta replaces Prokka** for metaG annotation.                                                                                                                                                                                                                                               |
-| D4  | **Samplesheet input + merged count matrix** across metaT samples.                                                                                                                                                                                                                             |
-| D9  | **Co-assembly** when a group has multiple samples (metaG reads together, metaT reads together).                                                                                                                                                                                               |
-| D5  | Benchmarks = the paper's datasets. Simulated sets come from the **lab copy on `/abga`** (identical to Zenodo 10.5281/zenodo.7152149; no download needed). Real Mock16, HumanGut and Rumen come from SRA.                                                                                      |
-| D12 | Real-data validation (operon/UTR realism the CDS-only sims lack) = Mock16, HumanGut, Rumen.                                                                                                                                                                                                   |
-| D13 | **"Transcript correction" = proper CDS extraction** for transcripts covering a gene partially, in several fragments, or with excess sequence. Implement it in the transcript-extraction step, fixing the defects found in the synthetic check (bugs.md §H). No RNA-consensus step is planned. |
-| D14 | The SRA IDs are right: the paper's "SnailGut" is **bovine rumen** (PRJNA448333). Called **Rumen** in our benchmarks.                                                                                                                                                                          |
-| D11 | **Quantification = salmon selective alignment** (`--softclip`, so fragments overhanging CDS ends still count). kallisto appears only as the v1 baseline.                                                                                                                                      |
-| D15 | **metaG assembler**: metaSPAdes on the group's concatenated PE reads; **automatic MEGAHIT** for SE/mixed groups (Mock16); `--metag_assembler megahit` to force it.                                                                                                                            |
-| D16 | **Bakta DB**: download `light` by default; `--bakta_db <path>` overrides. Persistence via a **cache-dir param** (D20, design in 1c).                                                                                                                                                          |
-| T   | **Testing = unit tests + IsoQuant-style pipeline regression** (per-dataset YAML configs with baselines, weekly self-hosted runs on `/abga`). Design: [testing.md](testing.md).                                                                                                                |
-| D10 | **Thin wrapper flags** (kept; dropped only if nf-core review insists) `--genome/--transcriptome/--dna_reads/--rna_reads` build a one-group samplesheet (each read pair = one sample); mutually exclusive with `--input`; the generated samplesheet is saved to `pipeline_info/`.              |
-| D2  | **Seqera Containers** (community.wave.seqera.io) for metaGT's own helper modules, built from each module's `environment.yml`; nf-core modules keep their own containers.                                                                                                                      |
-| D8  | **Aim for nf-core inclusion** (future nf-core/metagt). Prokaryote-focused; positioned as the metagenome-guided complement to nf-core/metatdenovo. Implications below.                                                                                                                         |
-| D18 | Tier 2/3 CI on the IsoQuant host as a **second self-hosted runner, label `metagt`**.                                                                                                                                                                                                          |
-| D19 | nf-core proposal **after a working v2 alpha** with benchmark numbers.                                                                                                                                                                                                                         |
-| D20 | Bakta DB persistence via **`--db_cache` + storeDir** (users set it once in their own Nextflow config); no writes to `$HOME`.                                                                                                                                                                  |
-| D21 | **Acceptance numbers from the v1 baseline** (2026-11-29). v1 already beats Table 2 capture, so: capture ≥ v1 t=0.5 (−1 pt slack), #unaligned ≤ paper-era MetaGT, misassemblies ≤ v1 t=0.5 (our definition), Rumen ρ ≥ 0.98, HumanGut ρ ≥ v1 (0.95). See the Acceptance paragraph.             |
+| ID  | Decision                                                                                                                                                                                                                                                                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| D1  | **Re-scaffold on the current nf-core template** and port the logic. Do not migrate the 2021 tree.                                                                                                                                                                                                                                          |
+| R   | **No "rescue" release.** Go straight to the fixed algorithm. The old code serves only as a **baseline**. Next release is **v2.0.0** (breaking: CLI, inputs, outputs).                                                                                                                                                                      |
+| D3  | _Revised 2026-11-29._ **Gene prediction = pyrodigal (`-p meta`)** on the metaG assembly (nf-core `pyrodigal` module, no database). Bakta, including all its prediction types (rRNA/tRNA/ncRNA/sORF, not only CDS), is later development (Phase 2). Was: Bakta replaces Prokka.                                                             |
+| D4  | **Samplesheet input + merged count matrix** across metaT samples.                                                                                                                                                                                                                                                                          |
+| D9  | **Co-assembly** per group: the group's metaG reads → one metaSPAdes run, its metaT reads → one rnaSPAdes run.                                                                                                                                                                                                                              |
+| D15 | _Revised 2026-11-29._ **Paired-end reads only** in v2.0, following metaSPAdes' restriction (one PE library). No MEGAHIT, no single-end input. Was: automatic MEGAHIT for SE/mixed groups.                                                                                                                                                  |
+| D5  | Benchmarks = the paper's datasets. Simulated sets come from the **lab copy on `/abga`** (identical to Zenodo 10.5281/zenodo.7152149). Real HumanGut and Rumen come from SRA.                                                                                                                                                               |
+| D12 | _Revised 2026-11-29._ Real-data validation (operon/UTR realism the CDS-only sims lack) = **HumanGut, Rumen**. Mock16 is dropped (single-end only, so unusable under D15); the maintainer will pick a replacement mock (O10).                                                                                                               |
+| D13 | **"Transcript correction" = proper CDS extraction** for transcripts covering a gene partially, in several fragments, or with excess sequence. Implemented in the transcript-extraction step (1d). No RNA-consensus step.                                                                                                                   |
+| D14 | The SRA IDs are right: the paper's "SnailGut" is **bovine rumen** (PRJNA448333). Called **Rumen** in our benchmarks.                                                                                                                                                                                                                       |
+| D11 | **Quantification = salmon selective alignment** against the catalogue. Overhang handling (`--softclipOverhangs` vs `--softclip`) is decided by benchmark (O7). kallisto appears only as the v1 baseline.                                                                                                                                   |
+| D16 | _Deferred 2026-11-29 with Bakta (D3)._ Bakta DB: download `light` by default, `--bakta_db <path>` overrides. v2.0 needs no database.                                                                                                                                                                                                       |
+| D20 | _Deferred 2026-11-29 with Bakta (D3)._ DB persistence via `--db_cache` + storeDir; no writes to `$HOME`.                                                                                                                                                                                                                                   |
+| T   | **Testing = unit tests + IsoQuant-style pipeline regression** (per-dataset YAML configs, weekly self-hosted runs on `/abga`). Design: [testing.md](testing.md).                                                                                                                                                                            |
+| D10 | **Thin wrapper flags** (kept; dropped only if nf-core review insists): `--genome/--transcriptome/--dna_reads/--rna_reads` build a one-group samplesheet; mutually exclusive with `--input`; the generated samplesheet is saved to `pipeline_info/`.                                                                                        |
+| D2  | **Seqera Containers** (community.wave.seqera.io) for metaGT's own helper modules, built from each module's `environment.yml`; nf-core modules keep their own containers.                                                                                                                                                                   |
+| D8  | **Aim for nf-core inclusion** (future nf-core/metagt). Prokaryote-focused; positioned as the metagenome-guided complement to nf-core/metatdenovo.                                                                                                                                                                                          |
+| D18 | Tier 2/3 CI on the IsoQuant host as a **second self-hosted runner, label `metagt`**.                                                                                                                                                                                                                                                       |
+| D19 | nf-core proposal **after a working v2 alpha** with benchmark numbers.                                                                                                                                                                                                                                                                      |
+| D21 | _Revised 2026-11-29._ **No fixed acceptance gates for v2.0 yet.** Build the full pipeline, benchmark it end-to-end with the same evaluator as [baseline-v1.md](baseline-v1.md), and check it is not much worse than v1 / the paper. The maintainer and Claude then set the v2 regression thresholds together, on the latest tool versions. |
+| D22 | _2026-11-29._ The **v1 user advisory** (C13 antisense CDS and the v1 run recipe) goes out **with the v2 release** in the migration note, not before.                                                                                                                                                                                       |
+
+D6 was superseded by the samplesheet design, D7 folded into 1d, D17 unused.
 
 ## Guiding principles
 
-1. **Measure before and after.** Baseline metrics from the old code exist before the new algorithm is
-   judged, and every algorithmic choice is backed by a benchmark number.
-2. **Freeze the paper version.** Tag `70395bb` as `v1.0.0` / `paper-2022` and keep a `legacy-v1` branch.
-   Note that the paper's numbers most likely came from the Dec-2021 state (threshold 0.5) (bugs.md §H).
+1. **Measure before and after.** Every algorithmic choice is backed by a benchmark number. Regression thresholds come
+   after the first complete v2 benchmark (D21).
+2. **Know which code the paper describes.** The paper text matches the code of **2022-09-26** (`b786a2d`/`c6ac01a`):
+   threshold 0.5 and TransDecoder on unaligned transcripts only. That state is tagged `paper-2022` (local tag).
+   v1.0.0 (`70395bb`, branch `legacy-v1`) is the last v1 release. It differs in threshold (0.25) and ORF rule
+   ("unused" transcripts), as described in bugs.md §H.
 3. **One source of truth.** Params in config + schema (nf-schema), versions in `manifest.version` + CHANGELOG,
    tools pinned per module (conda + container), software versions via topic channels.
 4. **Fail loudly.** No silent subsetting or random pairing (B1, B2): the samplesheet defines every relationship.
 
 ---
 
-## Phase 0: freeze, baseline, test data (old repo; no behaviour change)
+## Phase 0: freeze, baseline, test data — done (2026-11-28)
 
-- [x] Tag `70395bb` → `v1.0.0`; `legacy-v1` branch created. _(README note that v1 needs Nextflow ≤ 25.04 and
-      TransDecoder ≤ 5.5.0 (E1): pending; goes with the v2 README since `main` stays untouched.)_
-- [x] **Real data download** (lab benchmark dir): SRA Mock16 (SRR10175826/SRR10175815; effectively single-end 75 bp),
-      HumanGut (SRR5947833/SRR5947907), Rumen (SRR8397925/SRR8416101) via `fasterq-dump`. Locate the
-      **Mock16 reference genomes** (Ternus et al. 2021 / PRJNA573690).
-- [x] **Baseline runs** of the old code (Nextflow 25.04 + overrides: TransDecoder 5.5.0, a kallisto that runs on AVX2)
-      on Simple7/Medium20/Complex32 (`/abga` base7/base20/complex35), HumanGut and Rumen. Mock16 cannot run (single-end).
-      Run both current `main` (0.25) and `--threshold 0.5` by patching a scratch copy. Record the paper metrics
-      (captured ≥ 95% single alignment, unaligned, misassemblies), catalogue precision, kallisto correlation,
-      runtime and memory. **Compare against paper Table 2.** _Done 2026-11-28: [baseline-v1.md](baseline-v1.md). Rumen
-      needed output-neutral workarounds (C1 IDs, D1 perf patch, D4 ready GFF)._
-- [~] **Benchmark kit** = Tier 3 of [testing.md](testing.md) (`tests/github/`, IsoQuant-style). It follows the paper protocol
-  (test-data.md §Evaluation): truth builders (expressed genes from RSEM TPM; counts from read names), the
-  captured-transcripts metric at 95%, the genomic misassembly check, rnaQUAST, CDS completeness for real data,
-  quantification correlation (truth for sims; Spearman vs Prodigal+featureCounts for real data). Also a
-  **strand-aware check**: catalogue CDS must translate without internal stops (catches C13-type bugs).
-  _Done: `tests/github/metagt_eval.py` (capture, misassembly, frame, quant incl. detected-only, realquant,
-  truth-counts). Pending: rnaQUAST, the YAML/run_pipeline.py runner (built with v2)._
-- [~] **CI dataset**: cut from `/abga` base7/Base7_2 (identical to Zenodo Simple7; cite Zenodo for provenance):
-  1–2 small replicons, reads selected by read name, ~20–30× metaG, two disjoint metaT read subsets = 2 samples,
-  plus a tiny **single-end** variant. A few MB, committed under `assets/test/` (or a GitHub release asset).
-  Include truth GFF and counts so CI can assert sanity thresholds. _Built: `tests/data/make_ci_subset.py` →
-  `/abga/.../ci_subset/simple7_cacnes_400k` (23 MB). Pending: single-end variant, hosting (with v2 scaffolding)._
+- [x] Tag `v1.0.0` (`70395bb`) and branch `legacy-v1`; tag `paper-2022` (`c6ac01a`).
+- [x] Real data from SRA/ENA: HumanGut and Rumen (Mock16 downloaded too, now dropped, D12).
+- [x] **v1 baselines** on Simple7/Medium20/Complex32, HumanGut and Rumen at t=0.25 and t=0.5, compared with paper
+      Table 2: [baseline-v1.md](baseline-v1.md). Rumen needed output-neutral workarounds (C1 IDs, P1 perf patch, P4
+      ready GFF).
+- [x] Evaluation kit `tests/github/metagt_eval.py`: capture, misassembly, frame, quant (all + detected), realquant,
+      truth-counts. Pending, built with v2: rnaQUAST, the YAML/`run_pipeline.py` runner.
+- [x] CI subset `tests/data/make_ci_subset.py` → `/abga/.../ci_subset/simple7_cacnes_400k` (23 MB). Pending: shrink to
+      ≤ 10 MB, add multi-sample structure (see Benchmarking), host it.
 
 ## Phase 1: metaGT v2.0.0 on the nf-core template
 
-### 1a. Skeleton
+1d's core library (coverage, selection, segment accounting) needs only BAM + GFF + FASTA. It can be developed and
+unit-tested in parallel with 1b/1c, and tried without Nextflow on the Phase-0 files under `baseline_v1/runs/`.
+
+### 1a. Skeleton — done (2026-11-29)
 
 - [x] `nf-core pipelines create` (custom prefix `ablab`, no igenomes/GPU/Codespaces), nf-core/tools 4.2.2. Merged into
       `dev` from a local `TEMPLATE` branch (`--allow-unrelated-histories`) so `nf-core pipelines sync` works; v1 code
-      removed from `dev` (kept in `legacy-v1`, tag `v1.0.0`). _2026-11-29._
-- [x] From the template: nf-schema (validation, `--help`, summary, samplesheet), `resourceLimits`,
-      `conf/modules.config`, process labels, topic-channel `versions`, MultiQC, nf-test, Seqera container/conda-lock
-      configs, hosted CI (nf-test + linting workflows). Lint: `nf-core pipelines lint` 0 failures. `nextflow lint` is
-      clean on 25.10.9 and 26.10.7. The test profile passes with conda on both.
-- [ ] Self-hosted CI per [testing.md](testing.md): Tier 2 short runs and Tier 3 weekly regression on `/abga` (label
-      `metagt`). Built once there is pipeline logic to test (1c/1d).
-- [ ] docker/singularity: not available on the lab host, so hosted CI only.
-      Covers A1–A8, E2, E5, F3, F6 once 1b–1d replace the template workflow.
+      removed from `dev`.
+- [x] From the template: nf-schema, `resourceLimits`, `conf/modules.config`, process labels, topic-channel `versions`,
+      MultiQC, nf-test, Seqera container/conda-lock configs, hosted CI. `nf-core pipelines lint` has 0 failures,
+      `nextflow lint` is clean on 25.10.9 and 26.10.7, and the test profile passes with conda on both.
+- [ ] Self-hosted CI (testing.md Tier 2/3, label `metagt`) once there is pipeline logic to test. docker/singularity
+      are tested in hosted CI only (none on the lab host). Hosted CI must run a **pinned** 26.10.x as well as
+      25.10.4: the template's `latest-everything` job is continue-on-error.
 
-### 1b. Inputs and multi-sample model (D4, D9)
+### 1b. Inputs and multi-sample model (D4, D9, D15)
 
-- [ ] Samplesheet (draft): `sample, group, type{metagenome,metatranscriptome}, fastq_1, fastq_2, assembly`.
-      A row with only `assembly` = a provided metaG assembly/MAG set or metaT assembly. `fastq_2` empty = single-end.
-- [ ] Per `group`, **co-assembly**: all metaG reads → one metaSPAdes run, all metaT reads → one rnaSPAdes run
-      (SPAdes takes multiple libraries). Provided assemblies/MAGs are concatenated with sample-prefixed contig IDs
-      (issue #5). One catalogue per group. **Every** metaT sample is quantified → `counts.tsv` + `tpm.tsv` (issue #6, B2, B3).
-      **metaSPAdes accepts only a single, paired-end short-read library** (verified in the SPAdes 4.3.0 docs,
-      `docs/running.md`). So multi-sample metaG co-assembly = **concatenate** the group's PE reads into one library;
-      watch memory and time on large groups. rnaSPAdes takes multiple libraries natively.
-- [ ] **Single-end support is required** (Mock16), which metaSPAdes cannot do. SE (or mixed SE/PE) metaG groups go to
-      **MEGAHIT** (D15). rnaSPAdes `-s` for SE metaT; salmon SE mode (`-r`, libtype auto) (B6).
-- [ ] Drop `--yaml` (E4). Shortcut flags `--genome/--transcriptome/--dna_reads/--rna_reads` → one-group samplesheet, saved to `pipeline_info/` (D10).
+- [ ] **Samplesheet:** `sample, group, type{metagenome,metatranscriptome}, fastq_1, fastq_2, assembly, gff, strandedness`.
+  - Reads rows must be paired (`fastq_1` + `fastq_2`). Single-end rows are rejected by schema validation (D15).
+  - Each group needs ≥ 1 metaG source (reads or assembly) and ≥ 1 metaT **reads** row (quantification needs reads).
+  - If a group has both an assembly and reads of the same type, the assembly wins. metaG reads are then ignored
+    with a warning; metaT reads are still used for quantification (B7).
+  - `gff` is allowed only with `assembly`, and its seqids must be a subset of the FASTA IDs (C11). It replaces gene
+    prediction for that assembly.
+  - Contig IDs are prefixed with the sample only on collision; FASTA and GFF are rewritten together. The contig →
+    sample/MAG mapping goes into `catalogue.tsv` (issue #5).
+  - An empty assembly is an error naming the sample (B8).
+  - Uncompressed FASTQ is accepted. The schema pattern is widened, because the `/abga` sims are partly uncompressed.
+- [ ] **Strandedness** (`auto`/`unstranded`/`forward`/`reverse`, default `auto`, as in nf-core/rnaseq).
+  - A group whose metaT samples disagree is assembled unstranded.
+  - Stranded groups get rnaSPAdes `--ss rf|fr`, so transcripts come out in sense orientation; sense-only CDS
+    coverage (on by default); ORF calling on the transcript strand only (C5).
+  - The salmon library type comes from the column. A mismatch with salmon's detected type is a warning in the report.
+- [ ] **Co-assembly:** per group and type, `cat/fastq` concatenates the reads into one PE library. The stock nf-core
+      SPADES module then runs metaSPAdes or rnaSPAdes. SPAdes `--memory` comes from `task.memory`, with a
+      retry-with-more-memory strategy, and the run summary warns when a group's read-pair total is large.
+  - One catalogue per group.
+  - **Every** metaT sample is quantified → `counts.tsv` + `tpm.tsv` (issue #6, B1–B3).
+- [ ] Drop `--yaml` (E4) and `--sam` (C10). The shortcut flags (D10) build a one-group samplesheet, saved to `pipeline_info/`.
 
 ### 1c. Modules
 
-- [ ] nf-core modules: `fastqc`, `fastp`, `spades` (4.x; `-m` from `task.memory`), `minimap2/align`, `samtools/*`,
-      **`bakta/bakta` + `bakta/baktadbdownload`**, `mmseqs/*` (or local easy-linclust), `transdecoder/*` or
-      `pyrodigal` for transcripts, **`megahit`**, **`salmon/index` + `salmon/quant`** (D11), `multiqc`.
-- [ ] **Bakta specifics** (v1.12.x): run with `--meta` (metagenome CDS prediction) and **`--keep-contig-headers`**,
-      so the GFF seqids stay identical to the contig IDs in the BAM. Verify Bakta's default renaming on a real run.
-      DB v6.0 sizes: `light` 1.3 GB zipped / 3.9 GB unpacked; `full` 30 / 84 GB.
-- [ ] **Bakta DB resolution (D16 + D20, nf-core-compatible)**: 1. `--bakta_db <path>` given → validate (`version.json`, DB schema major version matches the pinned Bakta) → use. 2. else **download** (`--bakta_db_type light` default, `full` optional) with nf-core `BAKTA_BAKTADBDOWNLOAD`: - if `--db_cache <dir>` is set: `storeDir "${db_cache}/bakta/<type>-v<db_version>"`, so later runs with the same
-      `db_cache` reuse it without downloading. This is the "remember" mechanism. - otherwise into the work dir, published to `${outdir}/databases/` only with `--save_db`.
-      The pipeline never writes outside work/outdir/db_cache. Docs show persisting once via the user's own
-      `~/.nextflow/config` (`params.db_cache = '/shared/dbs'` or `params.bakta_db = …`) or `-params-file`. On offline
-      compute nodes: pre-fetch with `-entry DOWNLOAD_DB` or pass `--bakta_db`. The resolved DB is printed in the run summary. Skip features we don't
-      use (`--skip-crispr --skip-plot --skip-ori --skip-gap …`) to save time. Large co-assemblies (Rumen 34M pairs)
-      may need contig chunking + parallel Bakta + GFF merge. Benchmark runtime. Keep a per-row GFF override.
-      Bonus: Bakta product names can annotate the final catalogue.
-- [ ] Local modules: `EXTRACT_TRANSCRIPTS` (= correction, below), `BUILD_CATALOGUE` (clustering + provenance table),
-      `MERGE_COUNTS`.
-- [ ] Python helpers: one small, typed, pytest-covered module set (`bin/metagt_*.py` or a tiny `metagt-tools`
-      package with its own container). It must work with any FASTA header style (C4). Seed the tests from
-      `.claude/tools/correction_cases.py`.
+- [ ] nf-core modules:
+  - `fastqc`, `fastp` (O8), `cat/fastq`, `spades` (4.x);
+  - `minimap2/align`: keep `-Y`, or count hard clips when projecting supplementary alignments;
+  - `samtools/*`;
+  - **`pyrodigal`** (`-p meta`; GFF seqids = contig IDs, no 37-char limit, C1);
+  - `transdecoder/*` (the module pins 5.7.1 and handles its nested output, so E1 is fixed) **or** `pyrodigal` for
+    transcript ORFs (O2);
+  - `salmon/index` + `salmon/quant`, `multiqc`.
+- [ ] Salmon specifics:
+  - never pass a genome to `SALMON_INDEX` (it becomes decoys and steals reads overhanging CDS ends);
+  - `SALMON_QUANT` always passes `--geneMap`, so supply a tx2gene file (catalogue entry → itself, or → cluster);
+  - pin the version: salmon 2.x releases often and each release notes that results change. A module bump is a
+    re-benchmarking PR.
+- [ ] Local modules:
+  - `MMSEQS_EASYLINCLUST` (no nf-core module exists; offer it upstream);
+  - `EXTRACT_TRANSCRIPTS` (= correction, 1d);
+  - `BUILD_CATALOGUE` (clustering + provenance table);
+  - `MERGE_COUNTS`.
+- [ ] Python helpers: one small, typed, pytest-covered module set (`bin/metagt_*.py` or a tiny package with its own
+      container). Must work with any FASTA header style (C4). New code under the repo's MIT license; don't carry over
+      v1's "Saint Petersburg State University, All Rights Reserved" header.
+- [ ] Synthetic cases (`.claude/tools/correction_cases.py`) rebuilt with real coding sequences: ATG + sense codons +
+      stop (reverse-complemented for − genes), and planted ≥ 150 aa ORFs in novel tails. Without that, translation and
+      ORF-calling assertions can't work. New cases:
+  - contig-edge partial gene (T12);
+  - coverage exactly at the threshold;
+  - non-SPAdes headers;
+  - antisense transcript;
+  - transcript split across contigs;
+  - rRNA-like region;
+  - empty input.
 
-### 1d. Transcript extraction = correction (D13; benchmarked vs baseline)
+### 1d. Transcript extraction = correction (D13)
 
-Spec, each point backed by a synthetic case in the regression suite:
+Each rule is backed by a synthetic case in the unit tests.
 
-- [ ] **CDS coverage** (C3, D1): one pass over the BAM per contig; coverage from CIGAR M/=/X blocks (`get_blocks()`);
-      correct 1-based inclusive boundaries (fully covered = 1.0); alignment filters: primary/supplementary only,
-      `aln_min_identity` (from NM), `aln_min_mapq`, `aln_min_len`. The T6 case (88% homolog) must be configurable
-      to reject. Genome loaded once; GFF parsed directly (no SQLite). Target: minutes on Complex32.
-- [ ] **Selection**: CDS with union coverage ≥ `cds_min_coverage` (**default 0.5 as in the paper**; tune by
-      benchmark) (H1, C7). Fragmented, partial and over-extended cases are handled by taking the genomic CDS (✓ today).
-- [ ] **Orientation**: output every CDS in coding orientation (`use_strand=True` for all) (**C13**). Assert by
-      translation (no internal stops) in tests.
-- [ ] **Per-segment transcript accounting** (C2): track which _query intervals_ of each transcript are explained
-      by selected CDS. Unexplained intervals ≥ `min_unexplained_len` go to ORF calling: uncovered genes in operon
-      transcripts (T4 case), novel/soft-clipped tails (T9 case), plus fully unaligned transcripts (H3: as in the paper).
+- [ ] **CDS coverage** (C3, P1).
+  - One pass over the BAM per contig; coverage from CIGAR M/=/X blocks (`get_blocks()`).
+  - Correct 1-based inclusive boundaries (fully covered = 1.0).
+  - Alignment filters: primary/supplementary only, `aln_min_identity` (from NM), `aln_min_mapq`, `aln_min_len` (O6).
+    The T6 case (88% homolog) must be configurable to reject.
+  - For stranded groups: sense alignments only.
+  - Genome loaded once; GFF parsed directly (no SQLite). Target: minutes on Complex32 (P1 shows this is realistic).
+- [ ] **Selection:** CDS with union coverage ≥ `cds_min_coverage` (default 0.5 as in the paper; O3) (H1, C7).
+      Fragmented, partial and over-extended transcripts yield the genomic CDS.
+- [ ] **Partial metaG CDS at contig edges.** Applies to genes flagged partial, or missing a start/stop at a contig end.
+      If an aligned transcript extends past the contig end by ≥ `min_unexplained_len`, ORF-call the transcript. Keep the
+      transcript ORF if it contains the CDS projection and is longer (label `metaT_ORF_extends_metaG`). Case T12.
+- [ ] **Orientation** (C13): every CDS in coding orientation. Assert by translation (no internal stops) in tests.
+- [ ] **Per-segment transcript accounting** (C2, H3). Project each primary/supplementary alignment onto forward
+      transcript coordinates (count hard clips; flip reverse-strand alignments). Every transcript base is then one of:
+  - (a) _explained_: aligned inside a selected CDS;
+  - (b) _metaG-aligned, unexplained_: a below-threshold CDS, intergenic sequence or an rRNA/ncRNA locus;
+  - (c) _metaG-absent_: soft-clipped tails and fully unaligned transcripts.
+
+  Only (c) segments ≥ `min_unexplained_len` (default 300 nt, O6) go to ORF calling. This is the paper's
+  unaligned-only rule applied per segment, and it fixes T9. (b) is logged in the provenance table and dropped by
+  default; `--orf_metag_unexplained` restores v1-like behaviour for benchmarking. Expected: T4 yields gene2 and does
+  not ORF-call gene3's segment; T9 ORF-calls its 899 bp tail. (v1's "unused" rule, a superset of (b) + (c), is what
+  inflated v1's ORF count: baseline-v1.md.)
+
 - [ ] **Transcript filters** (C4): length from the sequence; coverage filter optional (SPAdes header if present);
       params `min_transcript_len`, `min_transcript_cov`.
-- [ ] **ORF calling on unexplained sequence** (C5): `TransDecoder.Predict` or pyrodigal (meta). Pick by benchmark
-      precision. Handle empty input.
-- [ ] **Labels and provenance** (H4, C8): every catalogue entry tagged `metaG_CDS` (with covered fraction and
-      supporting transcripts) or `metaT_ORF`. Keep the MMseqs2 membership → `catalogue.tsv`. Option to exclude the
-      metaT-ORF branch (paper feature).
-- [ ] **Quantification** (C6, D11): salmon selective alignment with `--softclip` against the catalogue; per-sample
-      `quant.sf` → merged `counts.tsv` / `tpm.tsv`. Judged on truth correlation (sims) and Spearman vs featureCounts
-      (HumanGut, Rumen), compared with the v1 kallisto baseline. CDS ± flanks only if overhang loss persists.
-- [ ] minimap2 preset (C9): reuse the `metaT/gene_cov/minimap` experiment.
+- [ ] **ORF calling** on (c) segments (C5): `TransDecoder.Predict` or pyrodigal (O2). Stranded groups: transcript strand
+      only. Handle empty input.
+- [ ] **Catalogue and outputs** (H4, C8, F7).
+  - Cluster the metaG CDS first, then add only ORFs that match no CDS, so metaG CDS are the preferred
+    representatives (linclust would otherwise keep the longest member, e.g. a read-through ORF) (O5).
+  - IDs: metaG CDS keep the gene-caller ID; ORFs are `<transcript>.orfN`.
+  - Per group: `catalogue.fna`, `catalogue.faa`, and `catalogue.tsv` (label `metaG_CDS` / `metaT_ORF` /
+    `metaT_ORF_extends_metaG`, source contig/sample, covered fraction, supporting transcripts, cluster members).
+  - A MultiQC custom table with catalogue composition and assembly stats.
+  - Option to exclude the metaT-ORF branch (paper feature).
+- [ ] **Quantification** (C6, D11): salmon against the catalogue; per-sample `quant.sf` → merged `counts.tsv`
+      (NumReads) and `tpm.tsv`. Document that TPM is unreliable for entries shorter than the fragment length.
+  - Report per sample: mapping rate, orphan count, detected library type, reads on short entries.
+  - Compare with the v1 kallisto pseudoalignment rate (from the baseline work dirs) and with the featureCounts-
+    assigned fraction (HumanGut 30.2%, Rumen 26.7%).
+  - Try CDS ± flanks only if the salmon mapping rate stays below ~0.8 × the featureCounts-assigned fraction.
+- [ ] minimap2 preset (C9, O4): reuse the `metaT/gene_cov/minimap` experiment.
 
 ### 1e. Docs and release
 
-- [ ] README (`nextflow run ablab/metaGT -r 2.0.0 -profile docker --input samplesheet.csv`), `docs/usage.md`,
-      `docs/output.md`, a v1 → v2 migration note (F1, F2, F5). Document Bakta DB setup.
-- [ ] CHANGELOG with the benchmark table vs v1 and paper; tag v2.0.0; GitHub release; Zenodo DOI for the software.
+- [ ] README (`nextflow run ablab/metagt -r 2.0.0 -profile docker --input samplesheet.csv`), `docs/usage.md`,
+      `docs/output.md`.
+- [ ] Migration note (F1, F2, F5, D22), with a v1 → v2 mapping table and the **C13 advisory**. The table covers:
+  - input flags → samplesheet (or the D10 shortcut flags);
+  - `--gff` → the `gff` column;
+  - `--sam` and `--yaml` removed;
+  - `--threshold` (never wired, effectively 0.25) → `--cds_min_coverage` (default 0.5: fewer metaG CDS);
+  - `--cluster_idy` → its new name;
+  - single-end input not supported (D15);
+  - output paths;
+  - all CDS now in coding orientation.
+
+  The advisory gives the fix recipe for v1 catalogues (reverse-complement CDS from minus-strand features) and the
+  v1 run recipe (Nextflow ≤ 25.04 + `tests/baseline_v1/v1_overrides.config`).
+
+- [ ] CITATIONS.md + `assets/methods_description_template.yml`: every tool (SPAdes, pyrodigal, minimap2, samtools,
+      TransDecoder/pyrodigal, MMseqs2, salmon, fastp, FastQC, MultiQC) and the Zenodo simulation dataset.
+- [ ] CHANGELOG with the benchmark table vs v1 and the paper; tag v2.0.0; GitHub release; Zenodo DOI.
 - [ ] Reply to and close issues #3, #5, #6, #7.
 
-**Acceptance for v2.0.0** (numbers fixed by D21 from [baseline-v1.md](baseline-v1.md)): CI green (NF 25.10 + 26.10;
-conda/docker/singularity). On Simple7 / Medium20 / Complex32:
+### Benchmarking v2 (D21)
 
-- captured transcripts (95% single alignment) ≥ v1 at t=0.5 (79.4 / 61.1 / 61.3%), with up to 1 pt slack;
-- **#unaligned ≤ paper-era MetaGT** (1,628 / 9,999 / 5,950);
-- genomic misassemblies (our definition, map-pb) ≤ v1 at t=0.5 (0 / 17 / 41);
-- all catalogue CDS in coding orientation (reverse-only ≈ 0);
-- the count matrix correlates with truth for all samples.
-
-Mock16 (single-end), HumanGut and Rumen run end-to-end with default resources. Spearman vs minimap2 + featureCounts
-must be Rumen ≥ 0.98 and HumanGut ≥ 0.95 (v1). Completeness is reported, not gated. Runtime ≤ baseline.
+- [ ] Run v2 end-to-end on Simple7 / Medium20 / Complex32, HumanGut and Rumen (plus the replacement mock, O10) with
+      `metagt_eval.py`. Pass presets explicitly: capture `map-pb`; misassembly `map-pb --min-gap 1000`.
+- [ ] Report next to [baseline-v1.md](baseline-v1.md):
+  - capture and #unaligned; misassemblies;
+  - reverse-only (expected 0 among metaG CDS);
+  - quant Spearman all/detected, plus a cluster-level variant (truth counts summed per catalogue entry), because
+    strain copies collapse into one entry;
+  - real-data ρ vs featureCounts **with `common_ids`** (catalogue IDs must match the GFF IDs), plus ρ over all GFF
+    CDS with ≥ 10 reads, and the salmon mapping rate;
+  - CPU-hours and peak memory from `trace.txt`, excluding downloads.
+- [ ] Review the numbers with the maintainer and set the Tier-3 thresholds. testing.md configs get two blocks:
+      `baselines:` (± drift detection) and `acceptance:` (one-sided min/max, release-blocking).
+- [ ] Multi-sample checks. Every benchmark dataset is single-sample, so co-assembly and the count matrix need their
+      own tests:
+  - CI subset: S2 drawn with per-gene skew; assert S1 estimates correlate better with S1 truth than with S2 truth
+    (catches sample swaps and double quantification, B1/B2); a second group from another replicon window.
+  - Tier 3: a multi-sample real dataset, e.g. several paired MGX/MTX time points of one HMP2 subject.
 
 ## nf-core inclusion (D8): implications and checklist
 
 Developed under `ablab/metaGT` to nf-core standards; transferred to the nf-core org after acceptance.
 
-- [ ] **Propose after a working v2 alpha (D19)**, with v2 benchmark numbers (proposals repo issue + `#new-pipelines` Slack).
-      Lead with the niche: metagenome-guided correction, Table 2 gains. Risk: nf-core may ask for changes or a merge
-      into nf-core/metatdenovo. Mitigation: follow nf-core standards from day one, and keep the correction/catalogue logic
-      in self-contained modules/subworkflow so it could be ported into metatdenovo if required.
-- [ ] Template **with** nf-core features (`nf-core pipelines create`, name `metagt`), `nf-core pipelines lint` clean,
-      `dev` branch for development and `main`/`master` for releases, TEMPLATE-branch syncs.
-- [ ] License MIT ✓ (already). Contributors/credits in `CITATIONS.md`, `README`.
-- [ ] Use **nf-core/modules** wherever they exist (spades, megahit, bakta, salmon, mmseqs, minimap2, samtools, fastp,
-      fastqc, multiqc). Contribute generic new ones upstream. Keep metaGT-specific logic as local modules with
-      Seqera containers (D2).
-- [ ] Test data: the `test` profile's few-MB dataset goes to **nf-core/test-datasets** (branch `metagt`), not the repo.
-      A **`test_full`** profile for the AWS megatests uses the Zenodo Simple7 (or Medium20) data, which is public.
+- [ ] **Propose after a working v2 alpha (D19)**, with v2 benchmark numbers (proposals repo issue + `#new-pipelines`
+      Slack). Lead with the niche: metagenome-guided correction. Risk: nf-core may ask for changes or a merge into
+      nf-core/metatdenovo. Mitigation: nf-core standards from day one; correction/catalogue logic in self-contained
+      modules/subworkflow so it could be ported into metatdenovo if required.
+- [x] Template with nf-core features (`nf-core pipelines create`, name `metagt`), lint clean, TEMPLATE-branch syncs.
+      On transfer: set `is_nfcore: true` and re-sync.
+- [x] License MIT. Contributors with ORCIDs in the manifest; credits in `CITATIONS.md` and README.
+- [ ] Use **nf-core/modules** wherever they exist (spades, pyrodigal, salmon, minimap2, samtools, fastp, fastqc,
+      multiqc, cat/fastq, transdecoder). Contribute generic new ones upstream (`mmseqs/easylinclust`). Keep metaGT-specific
+      logic as local modules with Seqera containers (D2).
+- [ ] Test data: one home until acceptance, `ablab/metagt-test-data` (or release assets), ≤ 10 MB; then
+      nf-core/test-datasets (branch `metagt`). `test_full` runs on the `metagt` runner before transfer (Zenodo blocks
+      automated downloads), then ask nf-core for an S3 copy.
 - [ ] Docs in nf-core format: `docs/usage.md`, `docs/output.md`, schema-driven parameter docs, MultiQC report.
-- [ ] Review risks to settle before proposing:
-  - Bakta DB persistence: resolved by D20 (cache-dir param, no `$HOME` writes).
-  - **Shortcut flags (D10)**: kept; if nf-core review objects, remove them and point to the samplesheet (plus a small
-    generator script).
+- [ ] Review risks:
+  - **Shortcut flags (D10):** kept; if nf-core review objects, remove them and point to the samplesheet (plus a
+    small generator script).
   - **Self-hosted regression CI** (testing.md Tier 2/3) can't run in the nf-core org on the `/abga` runner. It stays
     in the `ablab` fork/mirror. nf-core CI = lint + nf-test on hosted runners + AWS `test_full`.
 
 ## Phase 2: v2.x follow-ups
 
+- [ ] **Bakta with all prediction types** (CDS, sORF, rRNA, tRNA, ncRNA, …) instead of CDS only, so transcripts
+      covering non-coding loci also yield the proper genomic feature. Adds product names to the catalogue. Brings back
+      the DB handling (D16/D20; Zenodo blocks bots, so document the Giessen S3 mirror) and the metagenome-scale runtime
+      questions: no skip for the expert systems, and GenBank output always written by the nf-core module (compare P4).
+- [ ] Single-end and mixed SE/PE reads; MEGAHIT, also for very large groups (revisit D15).
 - [ ] Hybrid / long-read assembly (issue #1), using the ONT/PacBio sets of the lab sims.
-- [ ] Catalogue functional annotation beyond Bakta products (eggNOG-mapper / InterProScan; cf. `metaT/interpro/`).
-- [ ] Explore RNA-side consensus for divergent strains using Base7_mut/Base20_mut (not planned for v2.0).
+- [ ] Catalogue functional annotation (eggNOG-mapper / InterProScan; cf. `metaT/interpro/`).
+- [ ] RNA-side consensus for divergent strains (Base7_mut/Base20_mut).
 - [ ] Eukaryote support explicitly out of scope unless requested (C12).
 
 ---
 
 ## Open decisions
 
-D1–D20 decided 2026-11-27/28 (D6 was superseded by the samplesheet design and D7 folded into the 1d extraction spec).
+Each is settled by an experiment during Phase 1 and justified in the CHANGELOG (CLAUDE.md convention).
 
-None. O1 (acceptance numbers) was decided 2026-11-29 as D21.
+| ID  | Question                                                                                       | Settled by                                                     |
+| --- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| O2  | ORF caller on metaG-absent segments: TransDecoder.Predict vs pyrodigal                         | precision/capture on the sims; ORF count on HumanGut/Rumen     |
+| O3  | `cds_min_coverage` default: 0.5 (paper) vs 0.25 (v1)                                           | capture vs #unaligned on the sims (v1 gave ~2 pt more at 0.25) |
+| O4  | minimap2 preset for transcripts → contigs (C9)                                                 | the existing `metaT/gene_cov/minimap` experiment               |
+| O5  | MMseqs2 identity/coverage and the representative rule                                          | duplicates vs merged paralogs/strains on Complex32             |
+| O6  | Alignment filter defaults (identity, MAPQ, length) and `min_unexplained_len`                   | synthetic cases (T6) + sims                                    |
+| O7  | salmon `--softclipOverhangs` vs `--softclip`                                                   | mapping rate and ρ on HumanGut/Rumen, truth ρ on sims          |
+| O8  | Preprocessing: fastp on by default? metaSPAdes `--only-assembler` (v1) vs error correction     | assembly + capture on the sims, runtime                        |
+| O9  | rRNA in metaT: optional SortMeRNA (`--remove_rrna`, as in nf-core/metatdenovo), off by default | salmon reads on rRNA-derived entries, real data                |
+| O10 | Replacement mock community (paired-end metaG + metaT with known genomes)                       | the maintainer's choice                                        |
+
+## Review log (2026-11-29)
+
+An independent agent reviewed the plan against bugs.md, baseline-v1.md, testing.md, test-data.md, the v1 code and the
+current nf-core modules. Claude spot-checked the key claims (paper-code history, evaluator defaults, the MEGAHIT and
+salmon modules) and they held.
+
+- **Adopted:**
+  - per-segment ORF rule (c)-only (it was a superset of v1's "unused" rule);
+  - contig-edge partial CDS rule;
+  - strandedness column;
+  - explicit samplesheet rules (B7, B8, C10, C11, uncompressed FASTQ);
+  - module realities (`cat/fastq` concatenation, local easylinclust, salmon without decoys + tx2gene + pinned version,
+    minimap2 hard clips);
+  - quantification metrics;
+  - multi-sample tests;
+  - corrected paper-code history (bugs.md §H, tag `paper-2022`);
+  - outputs/IDs and the representative rule;
+  - synthetic cases with real ORFs;
+  - CITATIONS and the license header;
+  - pinned 26.10 in CI;
+  - test-data hosting;
+  - `baselines` vs `acceptance` blocks;
+  - open decisions O2–O10;
+  - bug IDs P1–P4.
+- **Resolved by the maintainer:**
+  - D3 → pyrodigal now, Bakta with all prediction types later;
+  - D15 → paired-end only;
+  - D12 → Mock16 dropped;
+  - D21 → no fixed gates, thresholds set after the v2 benchmark;
+  - D22 → v1 advisory at the v2 release.
+- **Not adopted** (made moot by those decisions):
+  - an offline D21 feasibility study, and "mode A/B" gating on fixed vs fresh assemblies;
+  - the Bakta-specific mitigations (`--skip-sorf`, contig chunking, a hosted `test_bakta` job, DB simplification),
+    which move to Phase 2;
+  - patching MEGAHIT for mixed reads.

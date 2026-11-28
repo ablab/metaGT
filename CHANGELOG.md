@@ -5,7 +5,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## v2.0.0dev - [unreleased<!-- TODO nf-core: replace with date on release -->]
 
-Re-implementation of metaGT v1.0.0 (2022, the version described in the paper) on the [nf-core](https://nf-co.re/) template
+Re-implementation of metaGT v1.0.0 (the last v1 release; the paper's description matches the 2022-09-26 code, tag
+`paper-2022`) on the [nf-core](https://nf-co.re/) template
 (nf-core/tools 4.2.2). Requires Nextflow ≥ 25.10.4. Planned changes and the bug catalogue behind them are in
 `.claude/docs/revamp-plan.md` and `.claude/docs/bugs.md`; every algorithmic change will be listed here.
 

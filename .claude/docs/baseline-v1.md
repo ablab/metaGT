@@ -5,7 +5,7 @@ via `evaluate_v1.py`. Raw JSON: `/abga/work/andreyp/ci_metagt/baseline_v1/runs/<
 
 **Overrides needed to run v1 at all** (each is a bug in bugs.md): TransDecoder 5.5.0 (E1), kallisto 0.51.1 (E3),
 SPAdes 3.15.0 + Python 3.9 (E7), Prokka 1.14.6 / BLAST 2.16 instead of Prokka 1.13 / BLAST 2.9 (E8), FastQC errors
-ignored (B9), COVERED_CDS single worker (D3). The only code patch wires v1's unused `treshhold` variable so 0.5 can be
+ignored (B9), COVERED_CDS single worker (P3). The only code patch wires v1's unused `treshhold` variable so 0.5 can be
 tested. At 0.25 the code is identical to v1.
 
 Metrics: captured = truth transcripts (TPM ≥ 1) covered ≥ 95% by a single alignment (`minimap2 -ax map-pb`, the paper's
@@ -60,7 +60,7 @@ Observations (Medium20):
 - Genomic misassemblies 17–19 vs 3 for rnaSPAdes (paper reported 7 vs 2 with its own, unknown, procedure).
 - kallisto Spearman drops to 0.85 (Simple7 0.965). Only 91% of estimated counts land on entries matching a true transcript.
 - Threshold 0.25 gives +2 pt capture over 0.5, with ~470 more entries.
-- Cost (t=0.25 incl. assemblies): 8.7 CPU-hours, peak 15.1 GB; COVERED_CDS alone ~1 h single-worker (D1).
+- Cost (t=0.25 incl. assemblies): 8.7 CPU-hours, peak 15.1 GB; COVERED_CDS alone ~1 h single-worker (P1).
 
 Observations (Complex32):
 
@@ -84,7 +84,7 @@ Observations (Complex32):
   at t=0.5), Prokka 29 min.
   rnaSPAdes (28 min) and metaSPAdes (15 min) are from an earlier, failed attempt.
 
-D1 scaling of COVERED_CDS (single worker, v1): Simple7 32 s → Medium20 ~1 h → Complex32 4 h 41 min → HumanGut
+P1 scaling of COVERED_CDS (single worker, v1): Simple7 32 s → Medium20 ~1 h → Complex32 4 h 41 min → HumanGut
 2 h 19 min. With `covered_cds_perf.patch` and 16 workers: Medium20 6 s, Rumen (283k CDS × 338k contigs) **36 s**.
 
 ## Real datasets
@@ -129,14 +129,14 @@ Observations (HumanGut):
   2 h 19 min** single-worker (1 h 49 min at t=0.5).
 
 **v1 cannot process Rumen as shipped.** metaSPAdes finishes (338,076 scaffolds, ~50 min), then PROKKA aborts on 35
-contig IDs longer than 37 characters (C1). Even past that, plain v1's COVERED_CDS would take an estimated 1–2 weeks (D1).
+contig IDs longer than 37 characters (C1). Even past that, plain v1's COVERED_CDS would take an estimated 1–2 weeks (P1).
 The Rumen baseline therefore runs v1 with two output-neutral workarounds:
 
 - `c1_short_ids.py`: truncate the 35 long IDs (drop trailing coverage digits). The scaffolds go in as `--genome` and the
   rnaSPAdes transcripts from the same failed run as `--transcriptome`; assemblies are unchanged.
 - `V1_PERF=1`: `covered_cds_perf.patch` (byte-identical output on Simple7/Medium20) with 16 workers.
 - `V1_GFF`: Prokka's own GFF from the stopped PROKKA task. Annotation took 67 min, then its `tbl2asn` step (GenBank
-  output metaGT never reads) ran for 2 h 44 min and was stopped (D4). MINIMAP2 stayed cached.
+  output metaGT never reads) ran for 2 h 44 min and was stopped (P4). MINIMAP2 stayed cached.
   HumanGut (79,908 scaffolds, 40,619 CDS, no long IDs) runs plain v1.
 
 Observations (Rumen):
@@ -151,16 +151,14 @@ Observations (Rumen):
   rate is the same on every dataset.
 - rnaSPAdes no-extra 0.8%: transcripts extend past CDS (UTRs/operons), as on HumanGut.
 - Kallisto vs featureCounts Spearman 0.984–0.986 on the shared CDS.
-- Cost: metaSPAdes 53 min (peak 17.6 GB), rnaSPAdes 33 min, Prokka annotation 67 min (+ the stalled tbl2asn, D4),
+- Cost: metaSPAdes 53 min (peak 17.6 GB), rnaSPAdes 33 min, Prokka annotation 67 min (+ the stalled tbl2asn, P4),
   COVERED_CDS 36 s (patched, 16 workers), kallisto index 2.7 min. Recorded CPU (t=0.25, excl. Prokka): 15.5 h.
 
 ## Summary for v2
 
 1. **v1 already beats paper Table 2 on capture** for all three simulations at either threshold (t=0.5: 79.4 / 61.1 /
-   61.3% vs 79.0 / 59.4 / 58.7%), but with more entries and more unaligned ones. The acceptance criterion "≥ Table 2
-   and ≥ baseline, with higher precision than baseline" pulls two ways: fixing H3 removes ORFs that also add capture.
-   Some criteria cannot be checked as worded (Table 2 misassemblies, "completeness ≥ paper"). See open decision O1 in
-   revamp-plan.md.
+   61.3% vs 79.0 / 59.4 / 58.7%), but with more entries and more unaligned ones. v2 is benchmarked against these numbers, but without fixed
+   gates: thresholds are set with the maintainer after the first complete v2 benchmark (plan D21, revised).
 2. **Precision loss comes from the TransDecoder branch (H3).** It has 5–30× more ORFs than the paper-era output on the
    simulations, and makes up 46–89% of the catalogue on real data.
 3. **C13 is universal:** ~35–39% of the catalogue on simulations and ~37–38% of the metaG CDS on real data are stored
@@ -169,5 +167,5 @@ Observations (Rumen):
    v2 extraction (D13) and the C2/C6 fixes need real-data checks.
 5. **Quantification:** fine on Simple7/Medium20 (detected-only ρ 0.99) and on real data vs featureCounts (0.95–0.99),
    weaker on Complex32 (0.88 detected-only). The strain-collapse hypothesis is unchecked.
-6. **Performance/robustness:** COVERED_CDS (D1) dominates runtime and is fixed by a ~20-line handle cache. Prokka
-   breaks on real metaSPAdes IDs (C1) and stalls in tbl2asn (D4), which supports D3 (Bakta) or pyrodigal.
+6. **Performance/robustness:** COVERED_CDS (P1) dominates runtime and is fixed by a ~20-line handle cache. Prokka
+   breaks on real metaSPAdes IDs (C1) and stalls in tbl2asn (P4); v2.0 uses pyrodigal (decision D3, revised).

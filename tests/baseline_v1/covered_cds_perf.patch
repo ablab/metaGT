@@ -6,7 +6,7 @@
  from multiprocessing import Pool
 +from pyfaidx import Fasta
 +
-+# Baseline perf patch (bugs.md D1/D3), output-identical: open the BAM and the FASTA once per worker process instead
++# Baseline perf patch (bugs.md P1/P3), output-identical: open the BAM and the FASTA once per worker process instead
 +# of once per CDS (each open re-reads the BAM header/index or the whole .fai, O(#contigs)), and build the .fai
 +# before the pool so workers do not race to create it.
 +_HANDLES = {}
@@ -46,7 +46,7 @@
      gene_cov_dict = {}
      gene_records = []
      used_contigs = set()
-+    Fasta(genome_fasta).close()   # build the .fai in the parent, before forking (D3)
++    Fasta(genome_fasta).close()   # build the .fai in the parent, before forking (P3)
      pool = Pool(threads)
      results = pool.starmap(process_single_gene,
                             [(g, bam, genome_fasta, threshold)

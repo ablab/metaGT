@@ -5,10 +5,10 @@ metagenome. It swaps transcripts for the metagenome CDS they cover, adds ORFs fr
 remaining transcripts, dereplicates with MMseqs2, and quantifies with kallisto.
 Paper: doi:10.3389/fmicb.2022.981458. Upstream: https://github.com/ablab/metaGT (maintainer: Andrey Prjibelski).
 
-**Status (2026-11-28): Phase 0 done on `dev`** (v1 baseline on all paper datasets: [docs/baseline-v1.md](docs/baseline-v1.md)); Phase 1 not started. `main` stays untouched until a full working v2. The code dates from 2021–2023 (nf-core 2021 template) and does
+**Status (2026-11-29): Phase 0 and Phase 1a (nf-core skeleton) done on `dev`** (v1 baseline: [docs/baseline-v1.md](docs/baseline-v1.md)); next is 1b (samplesheet + co-assembly). `main` stays untouched until a full working v2. The code dates from 2021–2023 (nf-core 2021 template) and does
 not run on current Nextflow. Decided: re-scaffold on the nf-core template, go straight to a v2.0.0 with
-fixed algorithm (correction = proper CDS extraction), Bakta instead of Prokka, samplesheet + per-group
-co-assembly + count matrix. The old code is kept only as a baseline and paper reference. Read these before
+fixed algorithm (correction = proper CDS extraction), pyrodigal instead of Prokka (Bakta later), paired-end
+reads only, samplesheet + per-group co-assembly + count matrix. The old code is kept only as a baseline and paper reference. Read these before
 changing anything:
 
 - [docs/architecture.md](docs/architecture.md): what the current (v1) code does (data flow, params, outputs, scripts)

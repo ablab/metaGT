@@ -8,9 +8,9 @@ three simulated communities and three real datasets. Surveyed 2026-11-27.
 | Simple7                   | simulated                                      | Zenodo 10.5281/zenodo.7152149 (`base7_*`)    | metaG `base7`, metaT `Base7_2`                                 |
 | Medium20                  | simulated                                      | Zenodo (`medium20_*`)                        | metaG `base20`, metaT `Base20_2`                               |
 | Complex32                 | simulated                                      | Zenodo (`complex32_*`)                       | metaG `complex35`, metaT `Complex35` (refs dir has 32 genomes) |
-| Mock16                    | real, synthetic community (Ternus et al. 2021) | SRA SRR10175826 (metaG), SRR10175815 (metaT) | not found                                                      |
-| HumanGut                  | real, HMP2 (Lloyd-Price et al. 2019)           | SRA SRR5947833 (metaG), SRR5947907 (metaT)   | not found                                                      |
-| Rumen (paper: "SnailGut") | real, bovine rumen (PRJNA448333)               | SRA SRR8397925 (metaG), SRR8416101 (metaT)   | not found                                                      |
+| Mock16                    | real, synthetic community (Ternus et al. 2021) | SRA SRR10175826 (metaG), SRR10175815 (metaT) | `ci_metagt/data/real/Mock16` (dropped, D12)                    |
+| HumanGut                  | real, HMP2 (Lloyd-Price et al. 2019)           | SRA SRR5947833 (metaG), SRR5947907 (metaT)   | `ci_metagt/data/real/HumanGut`                                 |
+| Rumen (paper: "SnailGut") | real, bovine rumen (PRJNA448333)               | SRA SRR8397925 (metaG), SRR8416101 (metaT)   | `ci_metagt/data/real/Rumen`                                    |
 
 ## Simulated data
 
@@ -71,13 +71,15 @@ so either the dataset label in the paper is wrong or the accessions in the data-
 The snail study's own data appears to be in another BioProject (ENA shows e.g. PRJNA764822, scaly-foot snail endosymbiont
 metaT). We call it **Rumen**. The paper's label (and its Yang et al. 2022 citation for this dataset) is wrong.
 
-Requirements implied for v2: **single-end input support** (Mock16). metaSPAdes cannot assemble SE reads, so SE metaG needs MEGAHIT. Mixed read lengths (75–250 bp).
+**Mock16 is dropped from the v2 benchmarks** (plan D12, 2026-11-29). It is effectively single-end, and v2.0 accepts paired-end
+reads only (D15, following metaSPAdes). The maintainer will pick a replacement mock (plan O10). The Mock16 notes below
+are kept for reference.
 
 Mock16 truth: the paper used "the entire reference set" (16 isolate genomes, Ternus et al. 2021) because true
-expression is unknown. **Reference genomes not yet located** (PRJNA573690 / the Ternus paper).
+expression is unknown. Reference genomes: see "Mock16 references" below.
 `/abga/work/andreyp/data/reference/meta/{HMP_Mock,JGI_Mock}` are different mocks.
 
-## Paper's evaluation protocol (to reproduce in `benchmark/`)
+## Paper's evaluation protocol (reproduced in `tests/github/`)
 
 - **Captured transcripts**: minimap2 assembled → expressed reference transcripts (TPM ≥ 1). A reference is captured
   when ≥ **95%** of its length is covered by a **single** alignment. Also count unaligned sequences.
@@ -131,13 +133,13 @@ Real reads are under `/abga/work/andreyp/ci_metagt/data/real/{Mock16,HumanGut,Ru
 
 ## How the data feeds the plan
 
-| Use                                                   | Dataset                                                                                                                                                                                                                           |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **CI test profile** (a few MB, committed to the repo) | Subset of lab **base7/Base7_2** (= Zenodo Simple7, cite it for provenance): 1–2 small replicons, reads selected by name, ~20–30× metaG, two disjoint metaT subsets = 2 samples. Plus a tiny **single-end** variant (Mock16-like). |
-| Baseline (old code) and v2 acceptance                 | Simple7, Medium20, Complex32 (Table 2 metrics); Mock16 and HumanGut (completeness, misassemblies)                                                                                                                                 |
-| RNA-vs-genome variant handling (H2)                   | Base7_mut, Base20_mut (lab only)                                                                                                                                                                                                  |
-| Partial community overlap                             | Complex26 (lab only)                                                                                                                                                                                                              |
-| Quantification sanity on real data                    | HumanGut, Rumen                                                                                                                                                                                                                   |
-| Operon/UTR realism (C2, C6)                           | real sets only (Mock16, HumanGut, Rumen). The simulations are CDS-only.                                                                                                                                                           |
-| Long reads / hybrid (issue #1, later)                 | ONT/PacBio of the lab sims                                                                                                                                                                                                        |
-| minimap2 preset (C9)                                  | `metaT/gene_cov/minimap/*.sam`                                                                                                                                                                                                    |
+| Use                                                | Dataset                                                                                                                                                                                                                                                                     |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **CI test profile** (≤ 10 MB, hosted per the plan) | Subset of lab **base7/Base7_2** (= Zenodo Simple7, cite it for provenance): 1–2 small replicons, reads selected by name, ~20–30× metaG, two metaT samples (S2 with per-gene skew), plus a second group from another replicon window. Built: `tests/data/make_ci_subset.py`. |
+| Baseline (old code) and v2 benchmark               | Simple7, Medium20, Complex32 (Table 2 metrics); HumanGut, Rumen (completeness, quantification)                                                                                                                                                                              |
+| RNA-vs-genome variant handling (H2)                | Base7_mut, Base20_mut (lab only)                                                                                                                                                                                                                                            |
+| Partial community overlap                          | Complex26 (lab only)                                                                                                                                                                                                                                                        |
+| Quantification sanity on real data                 | HumanGut, Rumen                                                                                                                                                                                                                                                             |
+| Operon/UTR realism (C2, C6)                        | real sets only (HumanGut, Rumen, replacement mock). The simulations are CDS-only.                                                                                                                                                                                           |
+| Long reads / hybrid (issue #1, later)              | ONT/PacBio of the lab sims                                                                                                                                                                                                                                                  |
+| minimap2 preset (C9)                               | `metaT/gene_cov/minimap/*.sam`                                                                                                                                                                                                                                              |

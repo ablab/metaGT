@@ -22,16 +22,17 @@ every metatranscriptome sample.
 > [!WARNING]
 > **v2 is under development** on the `dev` branch: a re-implementation on the nf-core template, with a fixed
 > algorithm, samplesheet input, co-assembly and a count matrix. Until it is released, use **v1.0.0** (tag `v1.0.0`,
-> branch `legacy-v1`), the version described in the paper. v1 needs Nextflow ≤ 25.04 and TransDecoder ≤ 5.5.0.
+> branch `legacy-v1`), the last v1 release. It differs from the paper's description in the coverage threshold
+> (0.25 vs 0.5) and in which transcripts get ORF calling. v1 needs Nextflow ≤ 25.04 and TransDecoder ≤ 5.5.0.
 
 Planned v2 steps:
 
 1. Read QC ([`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))
-2. Metagenome (co-)assembly ([`metaSPAdes`](https://github.com/ablab/spades); MEGAHIT for single-end data) and
-   metatranscriptome (co-)assembly ([`rnaSPAdes`](https://github.com/ablab/spades))
-3. Gene prediction and annotation on the metagenome ([`Bakta`](https://github.com/oschwengers/bakta))
+2. Metagenome (co-)assembly ([`metaSPAdes`](https://github.com/ablab/spades)) and metatranscriptome (co-)assembly
+   ([`rnaSPAdes`](https://github.com/ablab/spades)) from paired-end reads
+3. Gene prediction on the metagenome ([`pyrodigal`](https://github.com/althonos/pyrodigal))
 4. Transcript-to-metagenome alignment ([`minimap2`](https://github.com/lh3/minimap2)) and CDS extraction
-5. ORFs from transcripts without a metagenome counterpart ([`TransDecoder`](https://github.com/TransDecoder/TransDecoder))
+5. ORFs from transcript sequence absent from the metagenome ([`TransDecoder`](https://github.com/TransDecoder/TransDecoder) or pyrodigal)
 6. Dereplication ([`MMseqs2`](https://github.com/soedinglab/MMseqs2))
 7. Quantification per sample and a merged count matrix ([`salmon`](https://github.com/COMBINE-lab/salmon))
 8. Report ([`MultiQC`](http://multiqc.info/))

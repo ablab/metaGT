@@ -314,7 +314,7 @@ def main():
     m.add_argument("--genomes", nargs="+", help="reference genome FASTAs, one file per genome")
     m.add_argument("--assembly")
     m.add_argument("--sam", help="precomputed SAM against the concatenated genomes")
-    m.add_argument("--preset", default="asm20")
+    m.add_argument("--preset", default="map-pb")  # as in the v1 baseline
     m.add_argument("--min-gap", type=int, default=1000)
     s = sub.add_parser("sam2fasta")
     s.add_argument("--sam", required=True)
