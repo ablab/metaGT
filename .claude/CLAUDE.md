@@ -21,32 +21,36 @@ changing anything:
 
 ## Layout (short)
 
-`main.nf` (workflow + nf-core boilerplate) · `modules/local/*.nf` · `modules/nf-core/software/{spades,fastqc}`
-(vendored 2021 copies, locally modified) · `subworkflows/local/assembly_*.nf` · `bin/*.py` (helpers on PATH)
-· `conf/{base,test,test_full}.config` · `environment.yml` · `nextflow_schema.json` · `lib/` (nf-core Groovy)
-· `data/` (toy test data).
+`dev` holds the **v2 skeleton** from the nf-core template (tools 4.2.2, prefix `ablab`, no igenomes/GPU/Codespaces;
+merged from the local `TEMPLATE` branch so `nf-core pipelines sync` works). v1 code is only in `legacy-v1` / tag
+`v1.0.0`; [docs/architecture.md](docs/architecture.md) describes v1.
+
+`main.nf` · `workflows/metagt.nf` (pipeline logic) · `subworkflows/local/utils_nfcore_metagt_pipeline` (init/completion,
+samplesheet parsing) · `modules/nf-core/*` (installed with `nf-core modules install`, tracked in `modules.json`) ·
+`conf/{base,modules,test,test_full}.config` · `conf/containers_*.config` (Seqera container/conda-lock pins per
+platform) · `nextflow_schema.json` + `assets/schema_input.json` (nf-schema) · `tests/` (nf-test pipeline tests
+`*.nf.test`, plus the metaGT benchmark kit: `tests/github/`, `tests/baseline_v1/`, `tests/data/`).
 
 ## Running / testing
 
-Always run from a scratch directory, never from inside the repo (it has no `.gitignore` yet, so
-`work/`, `results/` and `.nextflow*` would end up in the tree):
+Run from a scratch directory (the template `.gitignore` covers `work/`, `results/`, `.nextflow*`, but keep the tree
+clean anyway). Tools: `/abga/work/andreyp/ci_metagt/envs/nfcore` (nf-core 4.2.2, nf-test 0.9.5, pre-commit, node).
 
 ```bash
-cd <scratch> && nextflow run /path/to/metaGT -profile test,conda --outdir results -w work
-nextflow lint /path/to/metaGT          # strict-syntax report (Nextflow ≥ 25.04)
-NXF_VER=26.10.7 nextflow run /path/to/metaGT -profile test -preview   # parse-only check on a given NF version
+cd <scratch> && NXF_VER=26.10.7 nextflow run /path/to/metaGT -profile test,conda --outdir results -w work
+NXF_VER=26.10.7 nextflow lint /path/to/metaGT                      # strict syntax (also 25.10.9)
+PATH=/abga/work/andreyp/ci_metagt/envs/nfcore/bin:$PATH nf-core pipelines lint --dir /path/to/metaGT
+PATH=/abga/work/andreyp/ci_metagt/envs/nfcore/bin:$PATH PRE_COMMIT_HOME=/abga/work/andreyp/ci_metagt/pre-commit-cache \
+  pre-commit run --all-files                                       # prettier etc., as in the linting CI job
 ```
 
-Nextflow version compatibility of the current code (verified 2026-11-27):
+Supported Nextflow: `!>=25.10.4` (manifest). Verified 2026-11-29: the skeleton's test profile (FastQC + MultiQC on
+nf-core test data) passes with conda on **25.10.9 and 26.10.7**. `nextflow lint` is clean on both; 26.10 only warns
+about `when:` in the upstream FastQC/MultiQC modules. This host has no docker/singularity, so containers are tested
+in hosted CI only. Don't run two pipelines at once that build the same conda env for the first time: they clobber
+each other's downloads in `~/miniconda3/pkgs`.
 
-| Nextflow | Result |
-|---|---|
-| 25.04.4 (local default here) | starts; conda env creation works, then fails at TRANSDECODER (see bugs.md E1) |
-| 25.10.x | `Cannot invoke method into() on null object` at main.nf:90 (GitHub issue #7) |
-| 26.x (strict syntax default) | config parse error at nextflow.config:157 (`def check_max`) |
-
-Conda env creation takes several minutes: the pipeline builds 2–4 envs.
-The test profile only covers genome+transcriptome input. SPAdes, FastQC and kallisto are untested by it.
+Prettier (pre-commit) also formats the markdown under `.claude/`; run pre-commit before committing.
 
 ## Conventions for the revamp
 

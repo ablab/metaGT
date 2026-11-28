@@ -5,7 +5,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## v2.0.0dev - [unreleased<!-- TODO nf-core: replace with date on release -->]
 
-Initial release of ablab/metagt, created with the [nf-core](https://nf-co.re/) template.
+Re-implementation of metaGT v1.0.0 (2022, the version described in the paper) on the [nf-core](https://nf-co.re/) template
+(nf-core/tools 4.2.2). Requires Nextflow ≥ 25.10.4. Planned changes and the bug catalogue behind them are in
+`.claude/docs/revamp-plan.md` and `.claude/docs/bugs.md`; every algorithmic change will be listed here.
+
+- Pipeline skeleton from the nf-core template (nf-schema, nf-test, MultiQC, topic-channel versions, conda/docker/singularity profiles).
 
 ### `Added`
 

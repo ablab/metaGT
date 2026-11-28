@@ -1,6 +1,5 @@
 # ablab/metagt
 
-
 [![GitHub Actions CI Status](https://github.com/ablab/metagt/actions/workflows/nf-test.yml/badge.svg)](https://github.com/ablab/metagt/actions/workflows/nf-test.yml)
 [![GitHub Actions Linting Status](https://github.com/ablab/metagt/actions/workflows/linting.yml/badge.svg)](https://github.com/ablab/metagt/actions/workflows/linting.yml)[![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.XXXXXXX-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.XXXXXXX)
 [![nf-test](https://img.shields.io/badge/unit_tests-nf--test-337ab7.svg)](https://www.nf-test.com)
@@ -14,17 +13,28 @@
 
 ## Introduction
 
-**ablab/metagt** is a bioinformatics pipeline that ...
+**ablab/metagt** improves a de novo metatranscriptome assembly using a matched metagenome and quantifies gene
+expression. Transcripts that cover genes predicted on the metagenome assembly are replaced by those genes' coding
+sequences: partial, fragmented and over-extended transcripts all yield the proper CDS. Transcripts with no metagenome
+counterpart contribute open reading frames instead. The resulting non-redundant gene catalogue is quantified for
+every metatranscriptome sample.
 
-<!-- TODO nf-core:
-   Complete this sentence with a 2-3 sentence summary of what types of data the pipeline ingests, a brief overview of the
-   major pipeline sections and the types of output it produces. You're giving an overview to someone new
-   to nf-core here, in 15-20 seconds. For an example, see https://github.com/nf-core/rnaseq/blob/master/README.md#introduction
--->
+> [!WARNING]
+> **v2 is under development** on the `dev` branch: a re-implementation on the nf-core template, with a fixed
+> algorithm, samplesheet input, co-assembly and a count matrix. Until it is released, use **v1.0.0** (tag `v1.0.0`,
+> branch `legacy-v1`), the version described in the paper. v1 needs Nextflow ≤ 25.04 and TransDecoder ≤ 5.5.0.
 
-<!-- TODO nf-core: Include a figure that guides the user through the major workflow steps. Many nf-core
-     workflows use the "tube map" design for that. See https://nf-co.re/docs/community/brand/workflow-schematics#examples for examples.   -->
-<!-- TODO nf-core: Fill in short bullet-pointed list of the default steps in the pipeline -->1. Read QC ([`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))2. Present QC for raw reads ([`MultiQC`](http://multiqc.info/))
+Planned v2 steps:
+
+1. Read QC ([`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))
+2. Metagenome (co-)assembly ([`metaSPAdes`](https://github.com/ablab/spades); MEGAHIT for single-end data) and
+   metatranscriptome (co-)assembly ([`rnaSPAdes`](https://github.com/ablab/spades))
+3. Gene prediction and annotation on the metagenome ([`Bakta`](https://github.com/oschwengers/bakta))
+4. Transcript-to-metagenome alignment ([`minimap2`](https://github.com/lh3/minimap2)) and CDS extraction
+5. ORFs from transcripts without a metagenome counterpart ([`TransDecoder`](https://github.com/TransDecoder/TransDecoder))
+6. Dereplication ([`MMseqs2`](https://github.com/soedinglab/MMseqs2))
+7. Quantification per sample and a merged count matrix ([`salmon`](https://github.com/COMBINE-lab/salmon))
+8. Report ([`MultiQC`](http://multiqc.info/))
 
 ## Usage
 
@@ -63,11 +73,7 @@ nextflow run ablab/metagt \
 
 ## Credits
 
-ablab/metagt was originally written by Daria Shafranskaya, Andrey Prjibelski.
-
-We thank the following people for their extensive assistance in the development of this pipeline:
-
-<!-- TODO nf-core: If applicable, make list of people who have also contributed -->
+ablab/metagt was originally written by Daria Shafranskaya and Andrey Prjibelski. v2 is maintained by Andrey Prjibelski.
 
 ## Contributions and Support
 
@@ -75,10 +81,11 @@ If you would like to contribute to this pipeline, please see the [contributing g
 
 ## Citations
 
-<!-- TODO nf-core: Add citation for pipeline after first release. Uncomment lines below and update Zenodo doi and badge at the top of this file. -->
-<!-- If you use ablab/metagt for your analysis, please cite it using the following doi: [10.5281/zenodo.XXXXXX](https://doi.org/10.5281/zenodo.XXXXXX) -->
+If you use ablab/metagt for your analysis, please cite:
 
-<!-- TODO nf-core: Add bibliography of tools and data used in your pipeline -->
+> Shafranskaya D, Kale V, Finn R, Lapidus AL, Korobeynikov A, Prjibelski AD. MetaGT: A pipeline for de novo assembly of
+> metatranscriptomes with the aid of metagenomic data. _Front. Microbiol._ 2022;13:981458.
+> doi: [10.3389/fmicb.2022.981458](https://doi.org/10.3389/fmicb.2022.981458)
 
 An extensive list of references for the tools used by the pipeline can be found in the [`CITATIONS.md`](CITATIONS.md) file.
 

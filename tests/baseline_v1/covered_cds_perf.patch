@@ -22,8 +22,8 @@
 +    if ("fa", path) not in _HANDLES:
 +        _HANDLES[("fa", path)] = Fasta(path, as_raw=False)   # what gffutils' Feature.sequence(<str>) builds
 +    return _HANDLES[("fa", path)]
- 
- 
+
+
  def count_coverage(chr_id, start, end, bam):
      gene_len = end - start + 1
      coverage = [0 for _ in range(gene_len)]
@@ -41,7 +41,7 @@
 +        gene_seq = g.sequence(_fasta(genome_fasta), use_strand=strand)
          gene_rec = extract_genes(gene_seq, g)
      return gene_name, gene_cov, gene_rec, contig_list
- 
+
 @@ -51,6 +69,7 @@
      gene_cov_dict = {}
      gene_records = []
