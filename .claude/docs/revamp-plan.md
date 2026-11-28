@@ -25,6 +25,7 @@ Bug IDs (A1, B2, C13, H2, …) refer to [bugs.md](bugs.md); datasets to [test-da
 | D18 | Tier 2/3 CI on the IsoQuant host as a **second self-hosted runner, label `metagt`**. |
 | D19 | nf-core proposal **after a working v2 alpha** with benchmark numbers. |
 | D20 | Bakta DB persistence via **`--db_cache` + storeDir** (users set it once in their own Nextflow config); no writes to `$HOME`. |
+| D21 | **Acceptance numbers from the v1 baseline** (2026-11-29). v1 already beats Table 2 capture, so: capture ≥ v1 t=0.5 (−1 pt slack), #unaligned ≤ paper-era MetaGT, misassemblies ≤ v1 t=0.5 (our definition), Rumen ρ ≥ 0.98, HumanGut ρ ≥ v1 (0.95). See the Acceptance paragraph. |
 
 ## Guiding principles
 
@@ -142,11 +143,16 @@ Spec, each point backed by a synthetic case in the regression suite:
 - [ ] CHANGELOG with the benchmark table vs v1 and paper; tag v2.0.0; GitHub release; Zenodo DOI for the software.
 - [ ] Reply to and close issues #3, #5, #6, #7.
 
-**Acceptance for v2.0.0:** CI green (NF 25.10 + 26.10; conda/docker/singularity). On Simple7/Medium20/Complex32:
-captured transcripts (95% single alignment) ≥ paper Table 2 MetaGT values (79.0 / 59.4 / 58.7%) and ≥ baseline;
-genomic misassemblies not worse than Table 2; higher precision than baseline; all catalogue CDS in coding
-orientation. The count matrix correlates with truth for all samples. Mock16 (single-end), HumanGut and Rumen run
-end-to-end, with completeness ≥ paper and Rumen/HumanGut Spearman vs featureCounts ≥ 0.98. Runtime ≤ baseline.
+**Acceptance for v2.0.0** (numbers fixed by D21 from [baseline-v1.md](baseline-v1.md)): CI green (NF 25.10 + 26.10;
+conda/docker/singularity). On Simple7 / Medium20 / Complex32:
+- captured transcripts (95% single alignment) ≥ v1 at t=0.5 (79.4 / 61.1 / 61.3%), with up to 1 pt slack;
+- **#unaligned ≤ paper-era MetaGT** (1,628 / 9,999 / 5,950);
+- genomic misassemblies (our definition, map-pb) ≤ v1 at t=0.5 (0 / 17 / 41);
+- all catalogue CDS in coding orientation (reverse-only ≈ 0);
+- the count matrix correlates with truth for all samples.
+
+Mock16 (single-end), HumanGut and Rumen run end-to-end with default resources. Spearman vs minimap2 + featureCounts
+must be Rumen ≥ 0.98 and HumanGut ≥ 0.95 (v1). Completeness is reported, not gated. Runtime ≤ baseline.
 
 ## nf-core inclusion (D8): implications and checklist
 
@@ -183,11 +189,4 @@ Developed under `ablab/metaGT` to nf-core standards; transferred to the nf-core 
 
 D1–D20 decided 2026-11-27/28 (D6 was superseded by the samplesheet design and D7 folded into the 1d extraction spec).
 
-- **O1 (from the Phase-0 baseline, 2026-11-28): concrete acceptance numbers for v2.0.0.** v1 already exceeds Table 2
-  capture, so the bar is set by the baseline (baseline-v1.md). Proposal:
-  - capture ≥ v1 at t=0.5, the paper's setting (79.4 / 61.1 / 61.3%), with at most 1 pt loss allowed if H3 removes
-    ORF-only captures;
-  - precision: #unaligned ≤ paper-era MetaGT (1,628 / 9,999 / 5,950);
-  - misassemblies ≤ v1 t=0.5 under our definition (0 / 17 / 41), since Table 2's are not reproducible;
-  - real data: Rumen Spearman vs featureCounts ≥ 0.98, HumanGut ≥ v1 (0.95). Completeness is reported, not gated
-    (no paper number to compare).
+None. O1 (acceptance numbers) was decided 2026-11-29 as D21.
