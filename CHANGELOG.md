@@ -38,7 +38,10 @@ Algorithmic changes against v1.0.0, each with its reason (see `.claude/docs/bugs
   transcripts; ≥ 300 bp) goes to ORF calling, as the paper describes. v1 sent every "unused" transcript, which
   inflated its catalogue with ORFs from metagenome-aligned transcripts (H3; 5–30× more ORFs than the paper-era output).
   `--orf_metag_unexplained` restores the v1-like behaviour.
-- **ORF caller:** TransDecoder.LongOrfs + Predict (best ORF per segment) instead of LongOrfs only (C5).
+- **ORF caller:** TransDecoder.LongOrfs + Predict (best ORF per segment, `--single_best_only --no_refine_starts`) instead of
+  LongOrfs only (C5). Start refinement is off: its start-codon PWM is trained on the longest ORFs, which in
+  metagenome-absent segments are mostly 5'-partial, and with too few complete starts TransDecoder 5.7.1 crashes ("pwm
+  length = 0"; seen on a Complex32 run).
 - **Contig edges:** a transcript ORF that contains a metagenome gene truncated at a contig end, and is longer,
   replaces it.
 - **Cluster representatives:** a metagenome CDS whenever the cluster contains one (v1: MMseqs2's choice).
