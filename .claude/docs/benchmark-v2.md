@@ -54,16 +54,21 @@ Complex32); metaSPAdes with error correction (O8).
 
 ## Real datasets
 
-Code `d98fad5`. Real data has no truth. Completeness = capture of the group's own predicted metaG CDS (pyrodigal);
+Code `d98fad5` (HumanGut and Rumen). Real data has no truth. Completeness = capture of the group's own predicted metaG CDS (pyrodigal);
 quantification = salmon vs minimap2 + featureCounts on the same CDS, with **featureCounts strandedness matched to the
 library type salmon used** (v1's baseline compared unstranded kallisto with unstranded featureCounts).
 
-| Dataset  | Run          | # seqs    | metaG CDS / ORF / edge-ORF | Complete 95% (metaG CDS) | Reverse-only | ρ vs featureCounts (all / complete / partial CDS) |
-| -------- | ------------ | --------- | -------------------------- | ------------------------ | ------------ | ------------------------------------------------- |
-| HumanGut | v1 t=0.5     | 78,397    | 8,975 / 69,422 / –         | 21.9 (vs Prokka CDS)     | 4.1%         | 0.954 (unstranded, Prokka CDS)                    |
-| HumanGut | v2 rnaSPAdes | 84,393    | –                          | 4.2                      | –            | –                                                 |
-| HumanGut | **v2**       | 39,748    | 13,482 / 25,035 / 1,231    | 14.2                     | 0.01%        | 0.837 / **0.937** / 0.738 (ISR, -s 2)             |
-| Rumen    | v2           | _running_ |                            |                          |              |                                                   |
+| Dataset  | Run          | # seqs  | metaG CDS / ORF / edge-ORF | Complete 95% (metaG CDS) | Reverse-only | ρ vs featureCounts (all / complete / partial CDS) |
+| -------- | ------------ | ------- | -------------------------- | ------------------------ | ------------ | ------------------------------------------------- |
+| HumanGut | v1 t=0.5     | 78,397  | 8,975 / 69,422 / –         | 21.9 (vs Prokka CDS)     | 4.1%         | 0.954 (unstranded, Prokka CDS)                    |
+| HumanGut | v2 rnaSPAdes | 84,393  | –                          | 4.2                      | –            | –                                                 |
+| HumanGut | **v2**       | 39,748  | 13,482 / 25,035 / 1,231    | 14.2                     | 0.01%        | 0.837 / **0.937** / 0.738 (ISR, -s 2)             |
+| Rumen    | v1 t=0.5     | 168,284 | 77,572 / 90,712 / –        | 27.1 (vs Prokka CDS)     | 17.4%        | 0.986 (unstranded, Prokka CDS)                    |
+| Rumen    | v2 rnaSPAdes | 330,337 | –                          | 9.2                      | –            | –                                                 |
+| Rumen    | **v2**       | 147,703 | 94,145 / 45,770 / 7,788    | 18.8                     | 0.005%       | 0.936 / **0.977** / 0.795 (IU, unstranded)        |
+
+"Complete 95%" uses different denominators: v1 against Prokka's closed-end CDS (HumanGut 40,619, Rumen 283,188), v2
+against all pyrodigal CDS including partial ones (101,909 and 557,913), so the columns are not directly comparable.
 
 Observations (HumanGut):
 
@@ -82,3 +87,18 @@ Observations (HumanGut):
   - → new open decision **O11**: pyrodigal closed ends (`-c`, as Prokka) vs partial genes (+ edge rule), or a minimum
     length for partial CDS.
 - Cost: 2.3 CPU-hours, peak 6.0 GB (v1: 6.7 CPU-hours, of which COVERED_CDS 2 h 19 min).
+
+Observations (Rumen):
+
+- The metaT library is **unstranded** (salmon IU, strand bias 0.50), so featureCounts runs unstranded as in v1.
+- Same pattern as HumanGut: pyrodigal calls 557,913 CDS (v1 Prokka: 283,188 closed-end CDS); 106,739 are selected
+  and 94,145 metaG CDS stay after clustering. ρ vs featureCounts is **0.977 on complete genes** (57,365) and 0.795
+  on partial ones (36,780); 0.936 overall vs v1's 0.986 on Prokka's complete genes.
+- Catalogue 147.7k entries vs v1 168.3k: more metaG CDS (94k vs 78k), half the ORFs (46k vs 91k), plus 7,788 contig-edge
+  replacements. featureCounts assigns 43.7% of metaT fragments to a metaG CDS (v1 with Prokka CDS: 26.7%).
+- Reverse-only: 7 entries (v1: 17.4% of the catalogue).
+- Cost: 14.2 CPU-hours, peak 13.6 GB; the two SPAdes runs are 1 h 06 min and 36 min wall on 8 threads, everything
+  after assembly about 15 min in total (v1 needed the C1/P1 workarounds to finish at all: 15.5 CPU-hours without Prokka).
+- So both real datasets point the same way: quantification of complete genes is close to v1 (0.977 vs 0.986 on
+  Rumen; 0.937 vs 0.954 on HumanGut, where v1's figure is also unstranded vs an ISR library); partial genes are
+  the gap → O11 experiment (pyrodigal `-c`) running.

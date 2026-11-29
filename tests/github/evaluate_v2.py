@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Score a metaGT v2 run on a paper dataset with metagt_eval.py (same protocol as tests/baseline_v1/evaluate_v1.py).
 
-Usage: evaluate_v2.py <dataset> <run_dir> [--group <group>] [--sample <sample>] [--threads 16]
+Usage: evaluate_v2.py <dataset> <run_dir> [--group <group>] [--sample <sample>] [--threads 16] [--work-dir <dir>]
   <run_dir> is the Nextflow launch directory (results/ and work/ inside); group defaults to the dataset name and
   sample to 'metaT' (the benchmark samplesheets use one metaT sample per dataset).
 Simulated datasets: capture vs expressed truth (map-pb, 95% single alignment), genomic misassemblies (map-pb,
@@ -46,6 +46,20 @@ def gunzip_to(src, dst):
     return dst
 
 
+def task_dir(run_dir, work_dir, process):
+    """Work directory of the latest run's <process> task (from the newest execution trace; COMPLETED or CACHED)."""
+    traces = sorted(glob.glob(os.path.join(run_dir, "results", "pipeline_info", "execution_trace_*.txt")))
+    with open(traces[-1]) as fh:
+        hashes = [r["hash"] for r in csv.DictReader(fh, delimiter="\t")
+                  if r["name"].split(" (")[0].endswith(":" + process) and r["status"] in ("COMPLETED", "CACHED")]
+    if len(hashes) != 1:
+        sys.exit("expected one %s task in %s, found %d" % (process, traces[-1], len(hashes)))
+    found = glob.glob(os.path.join(work_dir, hashes[0] + "*"))
+    if len(found) != 1:
+        sys.exit("work directory for %s (%s) not found under %s" % (process, hashes[0], work_dir))
+    return found[0]
+
+
 def trace_stats(run_dir):
     unit = {"B": 1, "KB": 1e3, "MB": 1e6, "GB": 1e9, "TB": 1e12}
     peak, cpu_h, tasks = 0.0, 0.0, 0
@@ -87,6 +101,7 @@ def main():
     ap.add_argument("--group")
     ap.add_argument("--sample", default="metaT")
     ap.add_argument("--threads", default="16")
+    ap.add_argument("--work-dir", help="Nextflow work directory (default: <run_dir>/work)")
     a = ap.parse_args()
     group = a.group or a.dataset
     res_dir = os.path.join(a.run_dir, "results")
@@ -106,8 +121,8 @@ def main():
 
     if a.dataset in REAL:
         # completeness vs the group's predicted metagenome CDS (pyrodigal genes)
-        genes_fna = gunzip_to(glob.glob(os.path.join(a.run_dir, "work", "*", "*", "%s.metagenome.fna.gz" % group))[0],
-                              os.path.join(tmp, "genes.fna"))
+        pyro = task_dir(a.run_dir, a.work_dir or os.path.join(a.run_dir, "work"), "PYRODIGAL")
+        genes_fna = gunzip_to(os.path.join(pyro, "%s.metagenome.fna.gz" % group), os.path.join(tmp, "genes.fna"))
         truth = genes_fna
     else:
         metat, refs, _ = TRUTH[a.dataset]
