@@ -10,7 +10,7 @@
             "type": "object",
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
-            "required": ["input", "outdir"],
+            "required": ["outdir"],
             "properties": {
                 "input": {
                     "type": "string",
@@ -19,9 +19,43 @@
                     "schema": "assets/schema_input.json",
                     "mimetype": "text/csv",
                     "pattern": "^\\S+\\.csv$",
-                    "description": "Path to comma-separated file containing information about the samples in the experiment.",
-                    "help_text": "You will need to create a design file with information about the samples in your experiment before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row.",
+                    "description": "Path to the samplesheet (or use the shortcut flags).",
+                    "help_text": "Comma-separated samplesheet with columns sample, group, type, fastq_1, fastq_2, assembly, gff, strandedness (see docs/usage.md). Either --input or the shortcut flags (--dna_reads/--genome plus --rna_reads) must be given.",
                     "fa_icon": "fas fa-file-csv"
+                },
+                "dna_reads": {
+                    "type": "string",
+                    "fa_icon": "fas fa-dna",
+                    "pattern": "^\\S*\\{1,2\\}\\S*$",
+                    "description": "Shortcut: paired metagenome reads as a glob with '{1,2}', e.g. 'data/*_R{1,2}.fastq.gz'. Each pair is one sample; all are co-assembled.",
+                    "help_text": "With --rna_reads (and optionally --genome/--transcriptome) builds a one-group samplesheet, saved to <outdir>/pipeline_info/samplesheet.generated.csv. Not combinable with --input."
+                },
+                "rna_reads": {
+                    "type": "string",
+                    "fa_icon": "fas fa-dna",
+                    "pattern": "^\\S*\\{1,2\\}\\S*$",
+                    "description": "Shortcut: paired metatranscriptome reads as a glob with '{1,2}'. Each pair is one sample (assembled together and quantified separately)."
+                },
+                "genome": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "fa_icon": "fas fa-file",
+                    "description": "Shortcut: a provided metagenome assembly (FASTA) instead of --dna_reads."
+                },
+                "transcriptome": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "fa_icon": "fas fa-file",
+                    "description": "Shortcut: a provided metatranscriptome assembly (FASTA); --rna_reads are still needed for quantification."
+                },
+                "rna_strandedness": {
+                    "type": "string",
+                    "default": "auto",
+                    "enum": ["auto", "unstranded", "forward", "reverse"],
+                    "fa_icon": "fas fa-exchange-alt",
+                    "description": "Shortcut: strandedness of the --rna_reads libraries."
                 },
                 "outdir": {
                     "type": "string",

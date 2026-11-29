@@ -75,7 +75,7 @@ unit-tested in parallel with 1b/1c, and tried without Nextflow on the Phase-0 fi
       are tested in hosted CI only (none on the lab host). Hosted CI must run a **pinned** 26.10.x as well as
       25.10.4: the template's `latest-everything` job is continue-on-error.
 
-### 1b. Inputs and multi-sample model (D4, D9, D15) — done (2026-11-29) except D10 shortcut flags
+### 1b. Inputs and multi-sample model (D4, D9, D15) — done (2026-11-29)
 
 - [x] **Samplesheet:** `sample, group, type{metagenome,metatranscriptome}, fastq_1, fastq_2, assembly, gff, strandedness`.
   - Reads rows must be paired (`fastq_1` + `fastq_2`). Single-end rows are rejected by schema validation (D15).
@@ -99,7 +99,7 @@ unit-tested in parallel with 1b/1c, and tried without Nextflow on the Phase-0 fi
   - One catalogue per group.
   - **Every** metaT sample is quantified → `counts.tsv` + `tpm.tsv` (issue #6, B1–B3).
 - [x] Drop `--yaml` (E4) and `--sam` (C10).
-- [ ] The shortcut flags (D10) build a one-group samplesheet, saved to `pipeline_info/`. Not implemented yet.
+- [x] The shortcut flags (D10) build a one-group samplesheet, saved to `pipeline_info/samplesheet.generated.csv`.
 
 ### 1c. Modules — done (2026-11-29); fastp not added yet (O8)
 

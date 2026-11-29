@@ -86,7 +86,16 @@ workflow PIPELINE_INITIALISATION {
     // Create channel from input file provided through params.input
     //
 
-    def validated = validateSamplesheet(samplesheetToList(input, "${projectDir}/assets/schema_input.json"))
+    // --input, or the shortcut flags (plan D10) that build a one-group samplesheet
+    def shortcuts = [params.dna_reads, params.rna_reads, params.genome, params.transcriptome].any { v -> v }
+    if (input && shortcuts) {
+        error("Use either --input or the shortcut flags (--dna_reads/--rna_reads/--genome/--transcriptome), not both")
+    }
+    if (!input && !shortcuts) {
+        error("Provide a samplesheet with --input, or --dna_reads (or --genome) plus --rna_reads")
+    }
+    def sheet = input ?: writeShortcutSamplesheet(params.dna_reads, params.rna_reads, params.genome, params.transcriptome, params.rna_strandedness, outdir)
+    def validated = validateSamplesheet(samplesheetToList(sheet, "${projectDir}/assets/schema_input.json"))
     validated.warnings.each { msg -> log.warn(msg) }
     ch_samplesheet = channel.fromList(validated.rows)
 
@@ -145,6 +154,60 @@ workflow PIPELINE_COMPLETION {
     FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
+
+//
+// Read pairs from a glob with '{1,2}' (e.g. 'data/*_R{1,2}.fastq.gz') -> [[sample, R1, R2], ...], sorted by sample.
+// The sample name is the R1 file name without the part from the '{1,2}' position on (and a trailing '_R'/'_'/'.').
+//
+def readPairsFromGlob(String pattern, String flag) {
+    if (!pattern.contains('{1,2}')) {
+        error("${flag} must contain '{1,2}' marking the read number, e.g. 'data/*_R{1,2}.fastq.gz'")
+    }
+    // files() returns a non-glob path even if it does not exist, so keep existing files only
+    def r1 = files(pattern.replace('{1,2}', '1')).findAll { f -> f.exists() }.sort { f -> f.name }
+    def r2 = files(pattern.replace('{1,2}', '2')).findAll { f -> f.exists() }.sort { f -> f.name }
+    if (!r1) {
+        error("${flag}: no files match '${pattern}'")
+    }
+    if (r1.size() != r2.size()) {
+        error("${flag}: ${r1.size()} read-1 files but ${r2.size()} read-2 files match '${pattern}' (paired-end reads only)")
+    }
+    def base   = pattern.tokenize('/')[-1]
+    def suffix = base.substring(base.indexOf('{1,2}') + 5)
+    return [r1, r2].transpose().collect { pair ->
+        def name = pair[0].name
+        def stem = name.substring(0, name.length() - suffix.length() - 1)
+        if (pair[1].name != stem + '2' + suffix) {
+            error("${flag}: cannot pair ${pair[0].name} with ${pair[1].name}")
+        }
+        [stem.replaceAll(/(_R|_|\.)$/, ''), pair[0], pair[1]]
+    }
+}
+
+//
+// Shortcut flags (plan D10) -> samplesheet in <outdir>/pipeline_info/ (one group, 'group1'); validated like --input.
+//
+def writeShortcutSamplesheet(dna_reads, rna_reads, genome, transcriptome, rna_strandedness, outdir) {
+    def rows = []
+    if (dna_reads) {
+        readPairsFromGlob(dna_reads, '--dna_reads').each { pair -> rows << [pair[0], 'metagenome', pair[1], pair[2], '', ''] }
+    }
+    if (genome) {
+        rows << [file(genome).simpleName, 'metagenome', '', '', file(genome, checkIfExists: true), '']
+    }
+    if (rna_reads) {
+        readPairsFromGlob(rna_reads, '--rna_reads').each { pair -> rows << [pair[0], 'metatranscriptome', pair[1], pair[2], '', rna_strandedness] }
+    }
+    if (transcriptome) {
+        rows << [file(transcriptome).simpleName, 'metatranscriptome', '', '', file(transcriptome, checkIfExists: true), '']
+    }
+    def sheet = file("${outdir}/pipeline_info/samplesheet.generated.csv")
+    sheet.parent.mkdirs()
+    sheet.text = (['sample,group,type,fastq_1,fastq_2,assembly,gff,strandedness'] +
+        rows.collect { r -> [r[0], 'group1', r[1], r[2], r[3], r[4], '', r[5]].join(',') }).join('\n') + '\n'
+    log.info("Samplesheet built from the shortcut flags: ${sheet}")
+    return sheet.toString()
+}
 
 // A samplesheet cell is empty when nf-schema gives [] (or null/'')
 def isSetValue(v) {

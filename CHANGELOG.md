@@ -51,8 +51,9 @@ Algorithmic changes against v1.0.0, each with its reason (see `.claude/docs/bugs
 ### `Removed`
 
 - Single-end input (metaSPAdes accepts one paired-end library; v2.0 follows that restriction).
-- `--dna_reads`, `--rna_reads`, `--genome`, `--transcriptome`, `--gff`, `--sam`, `--yaml`, `--threshold`,
-  `--cluster_idy` (replaced by the samplesheet, `--cds_min_coverage` and `--cluster_min_seq_id`).
+- `--gff`, `--sam`, `--yaml`, `--threshold`, `--cluster_idy` (replaced by the samplesheet `gff` column,
+  `--cds_min_coverage` and `--cluster_min_seq_id`). `--dna_reads`, `--rna_reads`, `--genome` and `--transcriptome`
+  remain as shortcuts that build a one-group samplesheet; the read globs now need `{1,2}` and paired reads.
 
 ### `Fixed`
 

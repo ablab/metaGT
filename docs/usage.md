@@ -66,9 +66,24 @@ warning). For a stranded group:
 
 A **provided** metatranscriptome assembly in a stranded group must also be in sense orientation.
 
-### Shortcuts not supported in v2
+### Shortcut flags (one group, no samplesheet)
 
-v1's `--dna_reads/--rna_reads/--genome/--transcriptome/--gff/--sam/--yaml` flags are replaced by the samplesheet.
+For a single group, flags can replace `--input` (not combinable with it):
+
+```bash
+nextflow run ablab/metagt -profile docker --outdir results \
+    --dna_reads 'data/dna_*_R{1,2}.fastq.gz' \
+    --rna_reads 'data/rna_*_R{1,2}.fastq.gz' --rna_strandedness reverse
+```
+
+- `--dna_reads` / `--rna_reads`: paired reads as a glob with `{1,2}`. Each pair is one sample; the sample name is
+  the file name up to the `{1,2}` position.
+- `--genome` / `--transcriptome`: provided assemblies instead of reads (`--rna_reads` are still needed for quantification).
+- `--rna_strandedness`: as the samplesheet column.
+
+The pipeline writes the samplesheet it built to `<outdir>/pipeline_info/samplesheet.generated.csv` and validates it
+like `--input`. v1's `--gff`, `--sam`, `--yaml`, `--threshold` and `--cluster_idy` are gone: use the samplesheet
+`gff` column, `--cds_min_coverage` and `--cluster_min_seq_id`.
 
 ## Running the pipeline
 
