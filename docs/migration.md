@@ -42,33 +42,33 @@ code of 2022-09-26 (tag `paper-2022`).
 
 ## Parameters and inputs
 
-| v1                                     | v2                                                                                                            |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `--dna_reads`, `--rna_reads` (globs)   | Samplesheet (`--input`), or the same flags as one-group shortcuts. Globs need `{1,2}`; paired-end reads only. |
-| `--genome`, `--transcriptome`          | Samplesheet `assembly` rows, or the same flags as shortcuts.                                                  |
-| `--gff`                                | Samplesheet `gff` column (with a metagenome `assembly`).                                                      |
-| `--sam`                                | Removed (alignment is always computed).                                                                       |
-| `--yaml`                               | Removed.                                                                                                      |
-| `--threshold` (never applied; 0.25)    | `--cds_min_coverage`, default **0.5** (the paper's value): fewer metagenome CDS than v1 at its defaults.      |
-| `--cluster_idy`                        | `--cluster_min_seq_id` (and `--cluster_min_cov`).                                                             |
-| single-end reads                       | Not supported in v2.0.                                                                                        |
-| one RNA sample quantified              | Every metatranscriptome sample is quantified; samples are organised in groups.                               |
-| `--max_cpus`, `--max_memory`, `--max_time` | Nextflow `process.resourceLimits` in your config (nf-core convention).                                    |
+| v1                                         | v2                                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `--dna_reads`, `--rna_reads` (globs)       | Samplesheet (`--input`), or the same flags as one-group shortcuts. Globs need `{1,2}`; paired-end reads only. |
+| `--genome`, `--transcriptome`              | Samplesheet `assembly` rows, or the same flags as shortcuts.                                                  |
+| `--gff`                                    | Samplesheet `gff` column (with a metagenome `assembly`).                                                      |
+| `--sam`                                    | Removed (alignment is always computed).                                                                       |
+| `--yaml`                                   | Removed.                                                                                                      |
+| `--threshold` (never applied; 0.25)        | `--cds_min_coverage`, default **0.5** (the paper's value): fewer metagenome CDS than v1 at its defaults.      |
+| `--cluster_idy`                            | `--cluster_min_seq_id` (and `--cluster_min_cov`).                                                             |
+| single-end reads                           | Not supported in v2.0.                                                                                        |
+| one RNA sample quantified                  | Every metatranscriptome sample is quantified; samples are organised in groups.                                |
+| `--max_cpus`, `--max_memory`, `--max_time` | Nextflow `process.resourceLimits` in your config (nf-core convention).                                        |
 
 New in v2: `group` and `strandedness` columns, extraction parameters (`--aln_min_identity`, `--aln_min_mapq`,
 `--aln_min_len`, `--min_unexplained_len`, `--min_transcript_len`, `--min_transcript_cov`, `--orf_metag_unexplained`).
 
 ## Outputs
 
-| v1                                     | v2                                                                         |
-| -------------------------------------- | -------------------------------------------------------------------------- |
-| `spades/` (assemblies)                 | `assembly/<group>/`                                                        |
-| `prokka/` (annotation)                 | `genes/<group>/` (pyrodigal GFF and proteins)                              |
-| `minimap2/` (BAM)                      | not published                                                              |
-| `covered/` (covered CDS, coverage csv) | `extraction/<group>/` (`cds.tsv`, `transcripts.tsv`, `edge.tsv`)           |
-| `transdecoder/`                        | not published (ORFs are in the catalogue, label `metaT_ORF`)               |
+| v1                                     | v2                                                                           |
+| -------------------------------------- | ---------------------------------------------------------------------------- |
+| `spades/` (assemblies)                 | `assembly/<group>/`                                                          |
+| `prokka/` (annotation)                 | `genes/<group>/` (pyrodigal GFF and proteins)                                |
+| `minimap2/` (BAM)                      | not published                                                                |
+| `covered/` (covered CDS, coverage csv) | `extraction/<group>/` (`cds.tsv`, `transcripts.tsv`, `edge.tsv`)             |
+| `transdecoder/`                        | not published (ORFs are in the catalogue, label `metaT_ORF`)                 |
 | `rep_seq/` (catalogue FASTA)           | `catalogue/<group>/` (`.fna`, `.faa`, `.tsv` with provenance, `members.tsv`) |
-| `kallisto/abudance.tsv` (one sample)   | `quantification/<group>/` (salmon per sample, `counts.tsv`, `tpm.tsv`)     |
+| `kallisto/abudance.tsv` (one sample)   | `quantification/<group>/` (salmon per sample, `counts.tsv`, `tpm.tsv`)       |
 
 Catalogue entry IDs: metagenome CDS keep the gene caller's ID (pyrodigal: `<contig>_<n>`; your own GFF: its `ID`),
 transcript ORFs are `<transcript>.orfN`.

@@ -122,13 +122,18 @@ def main():
     res["MetaGT_v2"]["frame"] = ev("frame", "--fasta", cat_fna)
 
     if a.dataset in REAL:
+        # compare like with like: featureCounts strandedness from the library type salmon used
+        with open(os.path.join(res_dir, "quantification", group, group + ".quant_summary.tsv")) as fh:
+            libtype = {r["sample"]: r["library_type"] for r in csv.DictReader(fh, delimiter="\t")}.get(a.sample, "")
+        fc_strand = {"ISR": "2", "SR": "2", "ISF": "1", "SF": "1"}.get(libtype, "0")
+        res["library_type"] = libtype
         contigs = glob.glob(os.path.join(res_dir, "assembly", group, group + ".metagenome.scaffolds.fa.gz"))[0]
         gff = glob.glob(os.path.join(res_dir, "genes", group, group + ".metagenome.gff.gz"))[0]
         res["MetaGT_v2"]["quant_vs_featurecounts"] = ev(
             "realquant", "--genome", gunzip_to(contigs, os.path.join(tmp, "contigs.fa")),
             "--gff", gunzip_to(gff, os.path.join(tmp, "genes.gff")),
             "--reads1", REAL[a.dataset].format(1), "--reads2", REAL[a.dataset].format(2),
-            "--abundance", quant, "--threads", a.threads)
+            "--abundance", quant, "--fc-strand", fc_strand, "--threads", a.threads)
     else:
         metat, _, tname = TRUTH[a.dataset]
         res["MetaGT_v2"]["quant"] = ev("quant", "--abundance", quant, "--assembly", cat_fna, "--truth",

@@ -229,18 +229,23 @@ def assess_frame(fasta, min_len=90):
             "reverse_only_pct": round(100.0 * rev / n, 2) if n else 0.0}
 
 
-def assess_realquant(genome, gff, reads1, reads2, abundance, threads, tmp, keep_bam=None):
+def assess_realquant(genome, gff, reads1, reads2, abundance, threads, tmp, keep_bam=None, fc_strand=0):
     """Real-data quantification check (paper: Spearman vs Prodigal + minimap2 + featureCounts): map metaT reads to
-    the metaG assembly (minimap2 -ax sr), count read pairs per CDS with featureCounts, and correlate with the
-    pipeline's estimates for CDS IDs present in both."""
+    the metaG assembly (minimap2 -ax sr), count read pairs per CDS with featureCounts (-s fc_strand: 0 unstranded,
+    1 forward, 2 reverse; match the library), and correlate with the pipeline's estimates for CDS IDs present in
+    both, also separately for complete and partial CDS (GFF 'partial=00' vs other, prodigal-style)."""
     from scipy.stats import spearmanr
     clean_gff = os.path.join(tmp, "cds.gff")
+    partial = {}
     with open(gff) as fi, open(clean_gff, "w") as fo:
         for line in fi:
             if line.startswith("##FASTA"):
                 break
             if not line.startswith("#") and line.count("\t") >= 8:
                 fo.write(line)
+                attrs = dict(kv.split("=", 1) for kv in line.rstrip("\n").split("\t")[8].split(";") if "=" in kv)
+                if "ID" in attrs and "partial" in attrs:
+                    partial[attrs["ID"]] = attrs["partial"] != "00"
     bam = keep_bam or os.path.join(tmp, "metat_vs_metag.bam")
     mm = subprocess.Popen(["minimap2", "-ax", "sr", "-t", str(threads), genome, reads1] + ([reads2] if reads2 else []),
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -248,7 +253,7 @@ def assess_realquant(genome, gff, reads1, reads2, abundance, threads, tmp, keep_
                    stderr=subprocess.DEVNULL)
     mm.wait()
     fc_out = os.path.join(tmp, "fc.txt")
-    cmd = ["featureCounts", "-T", str(threads), "-t", "CDS", "-g", "ID", "-a", clean_gff, "-o", fc_out]
+    cmd = ["featureCounts", "-T", str(threads), "-s", str(fc_strand), "-t", "CDS", "-g", "ID", "-a", clean_gff, "-o", fc_out]
     if reads2:
         cmd += ["-p", "--countReadPairs"]
     subprocess.run(cmd + [bam], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -268,11 +273,20 @@ def assess_realquant(genome, gff, reads1, reads2, abundance, threads, tmp, keep_
             total += int(v)
             assigned += int(v) if k == "Assigned" else 0
     common = sorted(set(fc) & set(abundance))
-    x = [fc[k] for k in common]
-    y = [abundance[k] for k in common]
-    return {"cds_in_gff": len(fc), "catalogue_entries": len(abundance), "common_ids": len(common),
-            "featurecounts_assigned_pct": round(100.0 * assigned / total, 2) if total else 0.0,
-            "spearman_vs_featurecounts": round(spearmanr(x, y).statistic, 4) if len(common) > 2 else None}
+
+    def rho(ids):
+        return round(spearmanr([fc[k] for k in ids], [abundance[k] for k in ids]).statistic, 4) if len(ids) > 2 else None
+
+    res = {"cds_in_gff": len(fc), "catalogue_entries": len(abundance), "common_ids": len(common),
+           "featurecounts_strand": fc_strand,
+           "featurecounts_assigned_pct": round(100.0 * assigned / total, 2) if total else 0.0,
+           "spearman_vs_featurecounts": rho(common)}
+    if partial:
+        complete = [k for k in common if not partial.get(k, False)]
+        part = [k for k in common if partial.get(k, False)]
+        res.update(common_complete=len(complete), spearman_complete=rho(complete),
+                   common_partial=len(part), spearman_partial=rho(part))
+    return res
 
 
 def main():
@@ -287,6 +301,8 @@ def main():
     rq.add_argument("--threads", type=int, default=8)
     rq.add_argument("--out")
     rq.add_argument("--keep-bam")
+    rq.add_argument("--fc-strand", type=int, default=0, choices=[0, 1, 2],
+                    help="featureCounts -s: 0 unstranded, 1 forward (ISF), 2 reverse (ISR); match the library")
     tc = sub.add_parser("truth-counts", help="true counts from RSEM-simulated read names")
     tc.add_argument("--reads", required=True, help="R1 FASTQ of the RSEM simulation")
     tc.add_argument("--rsem-transcripts", required=True, help="rsem_data/RSEM.reference.transcripts.fa")
@@ -338,7 +354,7 @@ def main():
             res = assess_frame(args.fasta)
         elif args.cmd == "realquant":
             res = assess_realquant(args.genome, args.gff, args.reads1, args.reads2, read_abundance(args.abundance),
-                                   args.threads, tmp, args.keep_bam)
+                                   args.threads, tmp, args.keep_bam, args.fc_strand)
         elif args.cmd == "quant":
             if not sam:
                 sam = args.keep_sam or os.path.join(tmp, "quant.sam")

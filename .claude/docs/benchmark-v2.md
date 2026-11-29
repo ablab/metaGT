@@ -54,4 +54,31 @@ Complex32); metaSPAdes with error correction (O8).
 
 ## Real datasets
 
-_HumanGut and Rumen running (code `d98fad5`)._
+Code `d98fad5`. Real data has no truth. Completeness = capture of the group's own predicted metaG CDS (pyrodigal);
+quantification = salmon vs minimap2 + featureCounts on the same CDS, with **featureCounts strandedness matched to the
+library type salmon used** (v1's baseline compared unstranded kallisto with unstranded featureCounts).
+
+| Dataset  | Run          | # seqs    | metaG CDS / ORF / edge-ORF | Complete 95% (metaG CDS) | Reverse-only | ρ vs featureCounts (all / complete / partial CDS) |
+| -------- | ------------ | --------- | -------------------------- | ------------------------ | ------------ | ------------------------------------------------- |
+| HumanGut | v1 t=0.5     | 78,397    | 8,975 / 69,422 / –         | 21.9 (vs Prokka CDS)     | 4.1%         | 0.954 (unstranded, Prokka CDS)                    |
+| HumanGut | v2 rnaSPAdes | 84,393    | –                          | 4.2                      | –            | –                                                 |
+| HumanGut | **v2**       | 39,748    | 13,482 / 25,035 / 1,231    | 14.2                     | 0.01%        | 0.837 / **0.937** / 0.738 (ISR, -s 2)             |
+| Rumen    | v2           | _running_ |                            |                          |              |                                                   |
+
+Observations (HumanGut):
+
+- The metaT library is **reverse-stranded** (salmon detects ISR; featureCounts assigns 26.7% unstranded vs 25.9% with
+  `-s 2`). The benchmark ran with `strandedness` auto, which assembles and extracts unstranded and lets salmon detect
+  the library. Run with `reverse`, assembly and ORF calling would also be strand-aware.
+- The catalogue is **half the size of v1's** (39.7k vs 78.4k): far fewer ORFs (25k vs 69k), because only
+  metaG-absent sequence is ORF-called (H3).
+- **Partial metaG genes dominate.** pyrodigal predicts 101,909 CDS on the 80,080-contig metaSPAdes 4.3 assembly (77%
+  of contigs < 500 bp); 80,065 of them (79%) are partial. Prokka in v1 ran prodigal with `-c` (closed ends: no genes
+  running off contig edges), hence its 40,619 CDS.
+  - Quantification agrees well on **complete** genes (ρ 0.937; 0.968 for complete genes ≥ 500 bp) and poorly on
+    **partial** ones (0.738: short fragments on short contigs, where read pairs overhang the entry). The overall ρ of
+    0.837 vs v1's 0.954 is mostly this, plus the strand mismatch in the old comparison.
+  - The same partial genes drive the contig-edge rule (1,231 replacements here; 6,012 on Complex32).
+  - → new open decision **O11**: pyrodigal closed ends (`-c`, as Prokka) vs partial genes (+ edge rule), or a minimum
+    length for partial CDS.
+- Cost: 2.3 CPU-hours, peak 6.0 GB (v1: 6.7 CPU-hours, of which COVERED_CDS 2 h 19 min).
