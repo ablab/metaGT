@@ -184,3 +184,73 @@ and `catalogue/*.catalogue.tsv`; contig-orientation flags, see docs/output.md). 
   their counts are less reliable. A length/contig-size filter for partial CDS is the obvious middle ground to test;
   reporting could also expose start/stop presence per entry explicitly (e.g. gene-oriented columns), not only the
   prodigal flag.
+
+### Minimum length for partial CDS (`--min_partial_cds_len`, `--orf_short_partial`)
+
+Code `e1b6995`, resumed from the same assemblies as the O11 arms. A partial CDS (`partial` ≠ `00`) shorter than
+`--min_partial_cds_len` is never selected (cds.tsv `selected` = `short_partial`); the contig-edge rule is unchanged.
+With `--orf_short_partial` the transcript parts over such a CDS go to ORF calling (as metaG-absent segments do, ≥
+`--min_unexplained_len`); without it they are left out. Arms: cut-off 300 or 500 bp, with/without `orf`. Runs:
+`/abga/work/andreyp/ci_metagt/v2_runs/exp/{p300,p300orf,p500,p500orf}_e1b6995`.
+
+| Dataset   | Arm     | # seqs  | # unaligned | Captured 95% | Misasm | Spearman (sims: all / detected; real: vs featureCounts all / complete / partial) | metaG CDS / ORF / edge-ORF |
+| --------- | ------- | ------- | ----------- | ------------ | ------ | -------------------------------------------------------------------------------- | -------------------------- |
+| Simple7   | default | 15,592  | 1,658       | 79.3         | 0      | 0.966 / 0.997                                                                    | 15,577 / 6 / 9             |
+| Simple7   | p300    | 15,565  | 1,645       | 79.3         | 0      | 0.966 / 0.997                                                                    | 15,550 / 10 / 5            |
+| Simple7   | p300orf | 15,566  | 1,645       | 79.3         | 0      | 0.966 / 0.997                                                                    | 15,550 / 11 / 5            |
+| Simple7   | p500    | 15,541  | 1,638       | 79.2         | 0      | 0.965 / 0.997                                                                    | 15,525 / 13 / 3            |
+| Simple7   | p500orf | 15,561  | 1,645       | 79.3         | 1      | 0.966 / 0.997                                                                    | 15,525 / 33 / 3            |
+| Medium20  | default | 50,307  | 11,499      | 63.6         | 27     | 0.927 / 0.990                                                                    | 46,764 / 1,088 / 2,455     |
+| Medium20  | `-c`    | 47,127  | 10,399      | 59.8         | 18     | 0.832 / 0.988                                                                    | 46,010 / 1,117 / 0         |
+| Medium20  | p300    | 48,280  | 10,839      | 63.6         | 22     | 0.923 / 0.990                                                                    | 44,737 / 2,059 / 1,484     |
+| Medium20  | p300orf | 48,418  | 10,881      | 63.6         | 22     | 0.925 / 0.990                                                                    | 44,737 / 2,197 / 1,484     |
+| Medium20  | p500    | 47,104  | 10,476      | 63.5         | 19     | 0.918 / 0.990                                                                    | 43,561 / 2,760 / 783       |
+| Medium20  | p500orf | 47,582  | 10,617      | 63.7         | 19     | 0.925 / 0.990                                                                    | 43,561 / 3,238 / 783       |
+| Complex32 | default | 86,671  | 9,067       | 63.9         | 79     | 0.675 / 0.883                                                                    | 75,875 / 4,655 / 6,141     |
+| Complex32 | `-c`    | 76,199  | 7,017       | 59.2         | 44     | 0.558 / 0.868                                                                    | 70,751 / 5,448 / 0         |
+| Complex32 | p300    | 80,717  | 7,691       | 63.8         | 67     | 0.673 / 0.882                                                                    | 69,921 / 7,429 / 3,367     |
+| Complex32 | p300orf | 81,154  | 7,784       | 63.9         | 67     | 0.675 / 0.882                                                                    | 69,921 / 7,866 / 3,367     |
+| Complex32 | p500    | 77,396  | 7,014       | 63.7         | 62     | 0.669 / 0.880                                                                    | 66,597 / 9,243 / 1,556     |
+| Complex32 | p500orf | 78,867  | 7,323       | 63.9         | 62     | 0.676 / 0.882                                                                    | 66,597 / 10,714 / 1,556    |
+| HumanGut  | default | 39,742  | –           | 14.2 ‡       | –      | 0.836 / 0.936 / 0.736 (ISR)                                                      | 13,476 / 25,032 / 1,234    |
+| HumanGut  | `-c`    | 35,722  | –           | 21.3 ‡       | –      | 0.957 / 0.957 / – (ISR)                                                          | 8,675 / 27,047 / 0         |
+| HumanGut  | p300    | 35,363  | –           | 10.0 ‡       | –      | 0.874 / 0.935 / 0.765 (ISR)                                                      | 9,097 / 25,698 / 568       |
+| HumanGut  | p300orf | 36,935  | –           | 10.1 ‡       | –      | 0.874 / 0.935 / 0.765 (ISR)                                                      | 9,096 / 27,269 / 570       |
+| HumanGut  | p500    | 33,155  | –           | 7.9 ‡        | –      | 0.904 / 0.933 / 0.795 (ISR)                                                      | 6,886 / 26,034 / 235       |
+| HumanGut  | p500orf | 36,015  | –           | 8.0 ‡        | –      | 0.904 / 0.934 / 0.797 (ISR)                                                      | 6,886 / 28,894 / 235       |
+| Rumen     | default | 147,672 | –           | 18.8 ‡       | –      | 0.936 / 0.977 / 0.795 (IU)                                                       | 94,105 / 45,765 / 7,802    |
+| Rumen     | `-c`    | 127,260 | –           | 27.1 ‡       | –      | 0.978 / 0.978 / – (IU)                                                           | 76,891 / 50,369 / 0        |
+| Rumen     | p300    | 129,123 | –           | 15.5 ‡       | –      | 0.951 / 0.977 / 0.811 (IU)                                                       | 75,555 / 49,134 / 4,434    |
+| Rumen     | p300orf | 130,471 | –           | 15.7 ‡       | –      | 0.951 / 0.977 / 0.811 (IU)                                                       | 75,555 / 50,482 / 4,434    |
+| Rumen     | p500    | 119,758 | –           | 13.9 ‡       | –      | 0.959 / 0.977 / 0.794 (IU)                                                       | 66,179 / 51,173 / 2,406    |
+| Rumen     | p500orf | 123,582 | –           | 14.2 ‡       | –      | 0.959 / 0.977 / 0.794 (IU)                                                       | 66,179 / 54,997 / 2,406    |
+
+‡ Capture of all predicted CDS of the default gene calls, partial ones included, so it necessarily drops when short
+partial CDS are no longer catalogue entries; not a quality measure here.
+
+Short partial CDS removed from selection: Medium20 4,482 / 6,893 (300 / 500 bp), Complex32 12,004 / 18,320,
+HumanGut 9,758 / 14,923, Rumen 29,008 / 45,422. Partial metaG CDS left in the catalogue: Medium20 4,820 → 2,793 →
+1,617, Complex32 13,991 → 8,037 → 4,712.
+
+Findings:
+
+- **Sims: precision gain at no recall cost.** Capture stays within 0.1 pt of the default (63.5–63.7 vs 63.6; 63.7–63.9
+  vs 63.9). #unaligned drops by 620–1,020 (Medium20) and 1,280–2,050 (Complex32); p500 reaches the `-c` level on
+  Complex32 (7,014 vs 7,017) with 4.5 pts more capture. Misassemblies 27 → 22 / 19 and 79 → 67 / 62 (`-c`: 18 / 44).
+- **The `orf` variant keeps the quantification**: without it the transcript parts over a dropped CDS are not
+  represented and all-transcript Spearman slips (Medium20 0.927 → 0.918 at 500 bp); with it Spearman is back to the
+  default (0.925 / 0.676) for 0.3–2% more entries. Few transcripts gain an ORF-calling segment (Medium20 513, Complex32
+  1,598 at 500 bp) because the released parts are short and rarely reach `--min_unexplained_len`; most edge
+  transcripts already go to ORF calling via the contig-edge rule, and their ORFs move from `metaT_ORF_extends_metaG`
+  to `metaT_ORF` when the partial CDS is dropped (ORF + edge-ORF totals unchanged).
+- **Misassemblies are not concentrated in short partial CDS.** p500 removes 66% of the partial catalogue CDS and about
+  half of their misassemblies (Medium20 15 → 7, Complex32 42 → 25; complete CDS unchanged 12 / 29). The rate on the
+  remaining long partial CDS is 0.4–0.5%, so chimeric contig ends are not specifically short; a length cut-off cannot
+  reach `-c`'s misassembly count without dropping most partial genes.
+- **Real data:** ρ vs featureCounts rises with the cut-off (HumanGut 0.836 → 0.874 → 0.904, Rumen 0.936 → 0.951 →
+  0.959; `-c` 0.957 / 0.978) because short partial genes, the least reliable for both methods, leave the comparison;
+  complete-gene ρ is unchanged. The catalogue loses 9–19% of its entries, mostly short partial CDS whose transcript parts
+  are not replaced (metaT ORF + edge-ORF entries grow by at most 7–11%, orf variant at 500 bp).
+- Candidate for O11: `--min_partial_cds_len 500 --orf_short_partial` (sim capture and Spearman at the default level,
+  #unaligned −8% / −19%, misassemblies −30% / −22%). Kept off by default until the O11 / threshold discussion; other
+  cut-offs (e.g. 1,000 bp) or a contig-length criterion are untested.
