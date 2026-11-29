@@ -204,7 +204,7 @@
                 "cacnes.tx2gene.tsv:md5,0bdec56bdbbdcc83ec3726062f2b4149",
                 "cacnes.cds.tsv:md5,d987faed13367cb64fa913a75f6e5bfa",
                 "cacnes.edge.tsv:md5,deadd9814ba8e5a03ab624ca089864a1",
-                "cacnes.summary.tsv:md5,e7bc30c88d58a92ff4a622a6dc53ac6d",
+                "cacnes.summary.tsv:md5,ce80e10518f8814f37490eae8424163b",
                 "cacnes.transcripts.tsv:md5,422949a7ac5ac682ac3e9016f0a667b3",
                 "cacnes.metagenome.faa.gz:md5,26bc41039e9a053f2edaa524bd05159c",
                 "cacnes.metagenome.gff.gz:md5,8ab51f3f72cf5919a1f6fa03a8c6e411",
@@ -246,7 +246,7 @@
                 "quant.sf:md5,94bda26229c09a8d3bbc5139313971c3"
             ]
         ],
-        "timestamp": "2026-11-29T02:42:45.871330731",
+        "timestamp": "2026-11-29T12:59:32.92760538",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

@@ -58,7 +58,8 @@ Not written for the types a group provides as `assembly`.
 
 - `extraction/<group>/`
   - `<group>.cds.tsv`: every metagenome CDS covered by at least one transcript. Columns: covered fraction, whether it
-    was selected (coverage ≥ `--cds_min_coverage`), partial flags, genetic code, supporting transcripts.
+    was selected (coverage ≥ `--cds_min_coverage`; `short_partial` = rejected by `--min_partial_cds_len`), partial
+    flags, genetic code, supporting transcripts.
   - `<group>.transcripts.tsv`: per transcript, the bases explained by selected CDS, aligned to the metagenome but
     unexplained, and absent from the metagenome; the CDS it supports; the segments sent to ORF calling.
   - `<group>.edge.tsv`: transcripts that continue past a contig end where a metagenome gene is truncated.

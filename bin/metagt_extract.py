@@ -8,6 +8,9 @@ annotation (GFF), and decides what goes into the gene catalogue:
    Passing = primary or supplementary, identity >= --aln-min-identity (from NM), MAPQ >= --aln-min-mapq,
    aligned length >= --aln-min-len. In stranded groups only sense alignments count.
 2. Selection: CDS with coverage >= --cds-min-coverage. They are written in coding orientation (fixes C13).
+   Partial CDS (running off a contig end) shorter than --min-partial-cds-len are never selected ("short partial").
+   With --orf-short-partial, the transcript bases aligned to them are ORF-called like metaG-absent ones in step 3
+   (they are still reported as metaG-unexplained), so the transcript, not the gene fragment, represents the gene.
 3. Per-segment accounting (C2, H3): every transcript base is
    (a) explained       - aligned inside a selected CDS,
    (b) metaG-unexplained - aligned to the metagenome but not inside a selected CDS,
@@ -63,13 +66,13 @@ def read_fasta(path):
 
 class Cds:
     __slots__ = ("gene_id", "contig", "start", "end", "strand", "phase", "table", "partial_left", "partial_right",
-                 "intervals", "transcripts", "selected")
+                 "intervals", "transcripts", "selected", "short_partial")
 
     def __init__(self, gene_id, contig, start, end, strand, phase, table, partial_left, partial_right):
         self.gene_id, self.contig, self.start, self.end = gene_id, contig, start, end  # 0-based half-open
         self.strand, self.phase, self.table = strand, phase, table
         self.partial_left, self.partial_right = partial_left, partial_right
-        self.intervals, self.transcripts, self.selected = [], set(), False
+        self.intervals, self.transcripts, self.selected, self.short_partial = [], set(), False, False
 
     @property
     def length(self):
@@ -213,6 +216,10 @@ def identity(aln):
     return 1.0 - nm / cols if cols else 0.0
 
 
+def overlaps_any(s, e, intervals):
+    return any(cs < e and ce > s for cs, ce in intervals)
+
+
 def overlapping(cds_list, starts, max_len, r0, r1):
     """CDS overlapping [r0, r1) from a start-sorted list (max_len = longest CDS on the contig)."""
     hi = bisect.bisect_left(starts, r1)
@@ -281,13 +288,15 @@ def extract(args):
     # 2. selection
     for cds_list in genes.values():
         for c in cds_list:
-            c.selected = bool(c.intervals) and union_length(c.intervals) >= args.cds_min_coverage * c.length
+            c.short_partial = (c.partial_left or c.partial_right) and c.length < args.min_partial_cds_len
+            c.selected = bool(c.intervals) and union_length(c.intervals) >= args.cds_min_coverage * c.length \
+                and not c.short_partial
 
     # 3. + 4. per-transcript accounting and ORF input
     edge_rows, orf_records, trows = [], [], []
     for tid in transcripts:
         tlen = len(transcripts[tid])
-        explained, aligned, cds_hits, edge_genes = [], [], set(), []
+        explained, aligned, released, cds_hits, edge_genes = [], [], [], set(), []
         for a in alignments.get(tid, []):
             aligned.append(a.qspan)
             if a.contig not in index:
@@ -303,6 +312,11 @@ def extract(args):
                         if s < e:
                             explained.append(a.query_interval(block, s, e))
                             cds_hits.add(c.gene_id)
+                elif c.short_partial and args.orf_short_partial:
+                    for block in a.blocks:
+                        s, e = max(block[2], c.start), min(block[3], c.end)
+                        if s < e:
+                            released.append(a.query_interval(block, s, e))
                 left_edge = a.rstart < EDGE_TOL and c.partial_left and c.start < EDGE_TOL and a.clip_left >= args.min_unexplained_len
                 right_edge = a.rend > clen - EDGE_TOL and c.partial_right and c.end > clen - EDGE_TOL and a.clip_right >= args.min_unexplained_len
                 if left_edge or right_edge:
@@ -314,6 +328,10 @@ def extract(args):
         aligned_m = merge(aligned)
         absent = subtract((0, tlen), aligned_m)
         unexplained = [seg for span in aligned_m for seg in subtract(span, explained_m)]
+        # --orf-short-partial: bases over short partial CDS (still reported as metaG-unexplained) are ORF-called
+        # together with the metaG-absent ones, unless a selected CDS explains them
+        released_m = merge([seg for span in merge(released) for seg in subtract(span, explained_m)])
+        orf_candidates = merge(absent + released_m)
         m = COV_RE.search(tid)
         cov = float(m.group(1)) if m else None
         eligible = tlen >= args.min_transcript_len and (cov is None or cov >= args.min_transcript_cov)
@@ -323,7 +341,8 @@ def extract(args):
             for gene_id, q0, q1 in edge_genes:
                 edge_rows.append((tid, gene_id, q0 + 1, q1))
         elif eligible:
-            segs = [(s, e, "metaG_absent") for s, e in absent if e - s >= args.min_unexplained_len]
+            segs = [(s, e, "metaG_absent" if not overlaps_any(s, e, released_m) else "short_partial")
+                    for s, e in orf_candidates if e - s >= args.min_unexplained_len]
             if args.orf_metag_unexplained:
                 segs += [(s, e, "metaG_unexplained") for s, e in unexplained if e - s >= args.min_unexplained_len]
             segs.sort()
@@ -339,6 +358,7 @@ def extract(args):
         stats["bp_explained"] += union_length(explained_m)
         stats["bp_metag_unexplained"] += union_length(unexplained)
         stats["bp_metag_absent"] += union_length(absent)
+        stats["bp_short_partial_released"] += union_length(released_m)
 
     # outputs
     p = args.prefix
@@ -359,9 +379,11 @@ def extract(args):
                 partial = "%d%d" % (c.partial_left, c.partial_right)
                 tsv.write("%s\t%s\t%d\t%d\t%s\t%d\t%s\t%.4f\t%s\t%d\t%s\t%d\t%s\n" % (
                     c.gene_id, contig, c.start + 1, c.end, c.strand, c.length, partial, frac,
-                    "yes" if c.selected else "no", len(c.transcripts), "yes" if ok else "no", c.table,
+                    "yes" if c.selected else ("short_partial" if c.short_partial else "no"), len(c.transcripts),
+                    "yes" if ok else "no", c.table,
                     ",".join(sorted(c.transcripts))))
                 stats["cds_covered"] += 1
+                stats["cds_short_partial"] += c.short_partial
                 if c.selected:
                     n_sel += 1
                     fna.write(">%s %s:%d-%d(%s) covered=%.4f partial=%s phase=%d transl_table=%d\n%s\n" % (
@@ -402,6 +424,10 @@ def parse_args(argv=None):
     ap.add_argument("--min-unexplained-len", type=int, default=300)
     ap.add_argument("--min-transcript-len", type=int, default=300)
     ap.add_argument("--min-transcript-cov", type=float, default=1.0)
+    ap.add_argument("--min-partial-cds-len", type=int, default=0,
+                    help="never select partial CDS (running off a contig end) shorter than this (nt); 0 = off")
+    ap.add_argument("--orf-short-partial", action="store_true",
+                    help="send transcript bases aligned to short partial CDS to ORF calling (as metaG-absent)")
     ap.add_argument("--orf-metag-unexplained", action="store_true",
                     help="also send metaG-aligned but unexplained segments to ORF calling (v1-like)")
     return ap.parse_args(argv)

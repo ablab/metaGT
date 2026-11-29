@@ -235,6 +235,34 @@ def test_contig_edge_partial_gene_sends_whole_transcript(case):
     assert out["edge"] == [["t_edge", "geneF", "401", "1200"]]
 
 
+def test_short_partial_cds_filter(case):
+    # geneF (900 bp) runs off the contig start; the transcript lies inside the contig, so the edge rule does not fire
+    tr = {"t_part": (g("edge", 0, 1300), [{"contig": "edge", "pos": 0, "cigar": "1300M"}]),
+          "t_comp": (g("ctg1", 150, 1150), [{"pos": 150, "cigar": "1000M"}])}
+    out = case(tr)
+    assert out["cds"]["geneF"]["selected"] == "yes" and out["orf"] == {}
+    out = case(tr, "--min-partial-cds-len", "1000")
+    assert out["cds"]["geneF"]["selected"] == "short_partial" and "geneF" not in out["fna"]
+    assert out["cds"]["geneA"]["selected"] == "yes"  # complete CDS are not affected by the length filter
+    t = out["tr"]["t_part"]
+    assert (t["explained_bp"], t["metag_unexplained_bp"], t["metag_absent_bp"]) == ("0", "1300", "0")
+    assert out["orf"] == {}  # without --orf-short-partial the transcript part is dropped, as with any class (b)
+    out = case(tr, "--min-partial-cds-len", "1000", "--orf-short-partial")
+    assert list(out["orf"]) == ["t_part:1-900"] and "class=short_partial" in out["orf"]["t_part:1-900"][1]
+    assert out["orf"]["t_part:1-900"][0] == g("edge", 0, 900)
+    assert out["tr"]["t_part"]["metag_unexplained_bp"] == "1300"  # reporting classes are unchanged
+    assert case(tr, "--min-partial-cds-len", "900")["cds"]["geneF"]["selected"] == "yes"  # length >= cut-off is kept
+
+
+def test_short_partial_merges_with_adjacent_absent_segment(case):
+    seq = g("edge", 0, 900) + NOVEL_ORF  # alignment ends inside the contig, so no edge rule
+    out = case({"t_mix": (seq, [{"contig": "edge", "pos": 0, "cigar": "900M400S"}])},
+               "--min-partial-cds-len", "1000", "--orf-short-partial")
+    assert list(out["orf"]) == ["t_mix"] and "class=short_partial" in out["orf"]["t_mix"][1]
+    out = case({"t_mix": (seq, [{"contig": "edge", "pos": 0, "cigar": "900M400S"}])}, "--min-partial-cds-len", "1000")
+    assert list(out["orf"]) == ["t_mix:901-1300"] and "class=metaG_absent" in out["orf"]["t_mix:901-1300"][1]
+
+
 def test_genetic_code_from_pyrodigal_model_line(tmp_path):
     """A code-4 gene (internal TGA = Trp) translates under table 4 but not 11; the table comes from '# Model Data'."""
     gene = "ATG" + "".join(rng.choice(SENSE) for _ in range(50)) + "TGA" + "".join(rng.choice(SENSE) for _ in range(50)) + "TAA"

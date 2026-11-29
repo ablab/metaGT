@@ -142,6 +142,20 @@
                     "type": "boolean",
                     "fa_icon": "fas fa-flask",
                     "description": "Also send segments that align to the metagenome but lie outside any selected CDS to ORF calling (v1-like; for benchmarking)."
+                },
+                "min_partial_cds_len": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "fa_icon": "fas fa-ruler",
+                    "description": "Never select partial metagenome CDS (running off a contig end) shorter than this (bp); 0 = off.",
+                    "help_text": "Partial genes on short contigs are gene fragments: they carry most misassemblies and their counts are less reliable. Complete CDS are not affected. Experimental (open decision O11)."
+                },
+                "orf_short_partial": {
+                    "type": "boolean",
+                    "fa_icon": "fas fa-flask",
+                    "description": "Send transcript parts aligned to filtered short partial CDS to ORF calling, so the transcript represents the gene instead of the fragment.",
+                    "help_text": "Only has an effect with `--min_partial_cds_len`. Experimental (open decision O11)."
                 }
             }
         },

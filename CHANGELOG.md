@@ -21,6 +21,9 @@ Re-implementation of metaGT v1.0.0 (the last v1 release; the paper's description
 - Strandedness support: rnaSPAdes `--ss`, sense-only CDS coverage, single-strand ORF calling, salmon library type.
 - Catalogue outputs: `catalogue.fna/.faa/.tsv` with provenance (label, contig, coverage, supporting transcripts,
   cluster members); extraction tables per transcript and per CDS; MultiQC table.
+- Experimental, off by default (open decision O11): `--min_partial_cds_len` never selects partial metagenome CDS
+  (running off a contig end) shorter than the cut-off; `--orf_short_partial` ORF-calls the transcript parts aligned to
+  them instead.
 
 ### `Changed`
 

@@ -56,7 +56,8 @@ code of 2022-09-26 (tag `paper-2022`).
 | `--max_cpus`, `--max_memory`, `--max_time` | Nextflow `process.resourceLimits` in your config (nf-core convention).                                        |
 
 New in v2: `group` and `strandedness` columns, extraction parameters (`--aln_min_identity`, `--aln_min_mapq`,
-`--aln_min_len`, `--min_unexplained_len`, `--min_transcript_len`, `--min_transcript_cov`, `--orf_metag_unexplained`).
+`--aln_min_len`, `--min_unexplained_len`, `--min_transcript_len`, `--min_transcript_cov`, `--orf_metag_unexplained`,
+`--min_partial_cds_len`, `--orf_short_partial`).
 
 ## Outputs
 
