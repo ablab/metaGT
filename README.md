@@ -53,7 +53,8 @@ site1_rna_t1,site1,metatranscriptome,site1_rna_t1_R1.fastq.gz,site1_rna_t1_R2.fa
 ```
 
 Each group needs metagenome reads (or a metagenome assembly) and metatranscriptome reads. See the
-[usage documentation](docs/usage.md) for all columns and rules.
+[usage documentation](docs/usage.md) for all columns and rules, and [docs/migration.md](docs/migration.md) when
+coming from v1 (including an advisory on antisense CDS in v1 catalogues).
 
 Now, you can run the pipeline using:
 

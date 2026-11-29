@@ -82,7 +82,7 @@ nextflow run ablab/metagt -profile docker --outdir results \
 - `--rna_strandedness`: as the samplesheet column.
 
 The pipeline writes the samplesheet it built to `<outdir>/pipeline_info/samplesheet.generated.csv` and validates it
-like `--input`. v1's `--gff`, `--sam`, `--yaml`, `--threshold` and `--cluster_idy` are gone: use the samplesheet
+like `--input`. Coming from v1: see [migration.md](migration.md). v1's `--gff`, `--sam`, `--yaml`, `--threshold` and `--cluster_idy` are gone: use the samplesheet
 `gff` column, `--cds_min_coverage` and `--cluster_min_seq_id`.
 
 ## Running the pipeline

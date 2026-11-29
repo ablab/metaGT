@@ -187,7 +187,7 @@ Each rule is backed by a synthetic case in the unit tests.
 ### 1e. Docs and release
 
 - [x] README usage, `docs/usage.md`, `docs/output.md` (2026-11-29).
-- [ ] Migration note (F1, F2, F5, D22), with a v1 → v2 mapping table and the **C13 advisory**. The table covers:
+- [x] Migration note `docs/migration.md` (F1, F2, F5, D22), with a v1 → v2 mapping table and the **C13 advisory** (repair recipe tested on the v1 Simple7 catalogue: reverse-only 38.8% → 0%). The table covers:
   - input flags → samplesheet (or the D10 shortcut flags);
   - `--gff` → the `gff` column;
   - `--sam` and `--yaml` removed;
