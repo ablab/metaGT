@@ -7,7 +7,7 @@
             replaces the CDS (label metaT_ORF_extends_metaG).
   finalize  Pick one representative per MMseqs2 cluster - a metagenome CDS whenever the cluster contains one (the
             longest), otherwise the clustering's representative - and write catalogue.fna, catalogue.faa,
-            catalogue.tsv and members.tsv. Proteins: CDS translated with their contig's genetic code; ORFs from
+            catalogue.tsv, members.tsv and tx2gene.tsv (entry -> entry, for salmon --geneMap). Proteins: CDS translated with their contig's genetic code; ORFs from
             TransDecoder's peptides.
 Labels: metaG_CDS, metaT_ORF, metaT_ORF_extends_metaG.
 """
@@ -169,14 +169,18 @@ def finalize(args):
 
     counts = {}
     with open(args.prefix + ".catalogue.fna", "w") as fna, open(args.prefix + ".catalogue.faa", "w") as faa, \
-            open(args.prefix + ".catalogue.tsv", "w") as tsv, open(args.prefix + ".members.tsv", "w") as mem:
+            open(args.prefix + ".catalogue.tsv", "w") as tsv, open(args.prefix + ".members.tsv", "w") as mem, \
+            open(args.prefix + ".tx2gene.tsv", "w") as t2g:
         tsv.write("\t".join(TSV_COLS) + "\n")
         mem.write("member\tentry\n")
-        for rep in sorted(clusters):
-            members = sorted(set(clusters[rep]))
+        final = []
+        for rep, members in clusters.items():
+            members = sorted(set(members))
             cds_members = [m for m in members if entries[m]["label"] == "metaG_CDS"]
             if cds_members:
                 rep = max(cds_members, key=lambda m: (int(entries[m]["length_nt"]), m))
+            final.append((rep, members))
+        for rep, members in sorted(final):  # catalogue ordered by entry ID
             e = entries[rep]
             seq = seqs[rep]
             if e["label"] == "metaG_CDS":
@@ -202,6 +206,7 @@ def finalize(args):
             tsv.write("\t".join(row[c] for c in TSV_COLS) + "\n")
             for m in members:
                 mem.write("%s\t%s\n" % (m, rep))
+            t2g.write("%s\t%s\n" % (rep, rep))  # salmon --geneMap: quantify per catalogue entry
             counts[e["label"]] = counts.get(e["label"], 0) + 1
     with open(args.prefix + ".catalogue_summary.tsv", "w") as fh:
         fh.write("label\tentries\n")

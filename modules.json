@@ -30,6 +30,16 @@
                         "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
                         "installed_by": ["modules"]
                     },
+                    "salmon/index": {
+                        "branch": "master",
+                        "git_sha": "bcf5ac44e897d3a0055d9b37985cc21ea60ae8ab",
+                        "installed_by": ["modules"]
+                    },
+                    "salmon/quant": {
+                        "branch": "master",
+                        "git_sha": "bcf5ac44e897d3a0055d9b37985cc21ea60ae8ab",
+                        "installed_by": ["modules"]
+                    },
                     "spades": {
                         "branch": "master",
                         "git_sha": "7856059a332d5d79c7de61221c88f2fb1efae1f4",

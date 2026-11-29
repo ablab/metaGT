@@ -88,6 +88,7 @@ def test_finalize_prefers_cds_representative_and_translates(tmp_path):
     faa = dict(cat.read_fasta(out + ".catalogue.faa"))
     assert faa["g1"] == "M" * 99            # partial=10 on '+': no start, but ATG is M anyway
     assert faa["g2"] == "M" + "W" * 98       # genetic code 4 from the CDS header
+    assert open(out + ".tx2gene.tsv").read().splitlines() == ["g1\tg1", "g2\tg2"]
     members = open(out + ".members.tsv").read().splitlines()
     assert "tr1.orf1\tg1" in members
     summary = open(out + ".catalogue_summary.tsv").read()

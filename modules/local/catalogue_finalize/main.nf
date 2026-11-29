@@ -17,6 +17,7 @@ process CATALOGUE_FINALIZE {
     tuple val(meta), path("${prefix}.catalogue.faa")        , emit: faa
     tuple val(meta), path("${prefix}.catalogue.tsv")        , emit: tsv
     tuple val(meta), path("${prefix}.members.tsv")          , emit: members
+    tuple val(meta), path("${prefix}.tx2gene.tsv")          , emit: tx2gene
     tuple val(meta), path("${prefix}.catalogue_summary.tsv"), emit: summary
     tuple val("${task.process}"), val('python'), eval("python --version 2>&1 | sed 's/Python //'"), emit: versions_python, topic: versions
 
@@ -35,6 +36,6 @@ process CATALOGUE_FINALIZE {
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${prefix}.catalogue.fna ${prefix}.catalogue.faa ${prefix}.catalogue.tsv ${prefix}.members.tsv ${prefix}.catalogue_summary.tsv
+    touch ${prefix}.catalogue.fna ${prefix}.catalogue.faa ${prefix}.catalogue.tsv ${prefix}.members.tsv ${prefix}.tx2gene.tsv ${prefix}.catalogue_summary.tsv
     """
 }

@@ -14,6 +14,9 @@ include { TRANSDECODER_PREDICT   } from '../modules/nf-core/transdecoder/predict
 include { CATALOGUE_PREPARE      } from '../modules/local/catalogue_prepare'
 include { MMSEQS_EASYLINCLUST    } from '../modules/local/mmseqs_easylinclust'
 include { CATALOGUE_FINALIZE     } from '../modules/local/catalogue_finalize'
+include { SALMON_INDEX           } from '../modules/nf-core/salmon/index/main'
+include { SALMON_QUANT           } from '../modules/nf-core/salmon/quant/main'
+include { MERGE_COUNTS           } from '../modules/local/merge_counts'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -130,6 +133,37 @@ workflow METAGT {
             .join(MMSEQS_EASYLINCLUST.out.clusters, failOnMismatch: true)
             .join(EXTRACT_TRANSCRIPTS.out.cds_table, failOnMismatch: false)
             .join(ASSEMBLY.out.metag_contigs, failOnMismatch: false)
+    )
+
+    //
+    // MODULES: quantify every metaT sample against its group's catalogue (salmon, no decoys) and merge
+    //
+    SALMON_INDEX(CATALOGUE_FINALIZE.out.fna.map { meta, fna -> [meta, fna, []] })
+    def ch_index = SALMON_INDEX.out.index
+        .join(CATALOGUE_FINALIZE.out.tx2gene, failOnMismatch: true)
+        .join(CATALOGUE_FINALIZE.out.fna, failOnMismatch: true)
+        .map { meta, index, tx2gene, fna -> [meta.id, meta, index, tx2gene, fna] }
+    def ch_quant_in = ASSEMBLY.out.metat_reads
+        .map { meta, reads -> [meta.group, meta, reads] }
+        .combine(ch_index, by: 0)
+        .multiMap { _group, meta, reads, gmeta, index, tx2gene, fna ->
+            reads: [meta, reads]
+            index: [gmeta, index, tx2gene, fna]
+        }
+    SALMON_QUANT(ch_quant_in.reads, ch_quant_in.index)
+    MERGE_COUNTS(
+        CATALOGUE_FINALIZE.out.tsv.map { meta, tsv -> [meta.id, meta, tsv] }
+            .join(
+                SALMON_QUANT.out.results
+                    .map { meta, dir -> [meta.group, meta.id, dir] }
+                    .groupTuple()
+                    .map { group, samples, dirs ->
+                        def sorted = [samples, dirs].transpose().sort { sample_dir -> sample_dir[0] }
+                        [group, sorted.collect { sample_dir -> sample_dir[0] }, sorted.collect { sample_dir -> sample_dir[1] }]
+                    },
+                failOnMismatch: true
+            )
+            .map { _group, meta, tsv, samples, dirs -> [meta, tsv, samples, dirs] }
     )
     ch_multiqc_files = ch_multiqc_files.mix(FASTQC.out.zip.map{ _meta, file -> file })
 
