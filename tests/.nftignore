@@ -10,3 +10,7 @@ multiqc/multiqc_plots/{svg,pdf,png}/*.{svg,pdf,png}
 multiqc/multiqc_report.html
 fastqc/*_fastqc.{html,zip}
 pipeline_info/*.{html,json,txt,yml}
+assembly/*/*.spades.log
+quantification/*/*/aux_info/meta_info.json
+quantification/*/*/logs/salmon_quant.log
+multiqc/multiqc_data/multiqc_salmon.txt
