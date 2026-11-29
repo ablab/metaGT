@@ -34,6 +34,16 @@
                         "branch": "master",
                         "git_sha": "7856059a332d5d79c7de61221c88f2fb1efae1f4",
                         "installed_by": ["modules"]
+                    },
+                    "transdecoder/longorf": {
+                        "branch": "master",
+                        "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+                        "installed_by": ["modules"]
+                    },
+                    "transdecoder/predict": {
+                        "branch": "master",
+                        "git_sha": "7b3452a23773f687ededb4befd037920e5a51341",
+                        "installed_by": ["modules"]
                     }
                 }
             },

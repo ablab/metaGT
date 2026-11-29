@@ -9,6 +9,8 @@ include { ASSEMBLY               } from '../subworkflows/local/assembly'
 include { PYRODIGAL              } from '../modules/nf-core/pyrodigal/main'
 include { MINIMAP2_ALIGN         } from '../modules/nf-core/minimap2/align/main'
 include { EXTRACT_TRANSCRIPTS    } from '../modules/local/extract_transcripts'
+include { TRANSDECODER_LONGORF   } from '../modules/nf-core/transdecoder/longorf/main'
+include { TRANSDECODER_PREDICT   } from '../modules/nf-core/transdecoder/predict/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -87,6 +89,21 @@ workflow METAGT {
             .join(ch_genes, failOnMismatch: true)
             .join(ASSEMBLY.out.metat_assembly, failOnMismatch: true)
     )
+
+    //
+    // MODULES: ORF calling on transcript segments absent from the metagenome (TransDecoder; open decision O2).
+    // Groups without such segments skip it.
+    //
+    def ch_orf_input = EXTRACT_TRANSCRIPTS.out.orf_input.filter { _meta, fa -> fa.size() > 0 }
+    TRANSDECODER_LONGORF(ch_orf_input)
+    // LONGORF emits its folder without meta; the folder sits under '<meta.id>/', so join on the group id
+    def ch_predict_in = ch_orf_input.map { meta, fa -> [meta.id, meta, fa] }
+        .join(TRANSDECODER_LONGORF.out.folder.map { folder -> [folder.parent.name, folder] }, failOnMismatch: true)
+        .multiMap { _id, meta, fa, folder ->
+            fasta : [meta, fa]
+            folder: folder
+        }
+    TRANSDECODER_PREDICT(ch_predict_in.fasta, ch_predict_in.folder)
     ch_multiqc_files = ch_multiqc_files.mix(FASTQC.out.zip.map{ _meta, file -> file })
 
     //
