@@ -102,3 +102,48 @@ Observations (Rumen):
 - So both real datasets point the same way: quantification of complete genes is close to v1 (0.977 vs 0.986 on
   Rumen; 0.937 vs 0.954 on HumanGut, where v1's figure is also unstranded vs an ISR library); partial genes are
   the gap → O11 experiment (pyrodigal `-c`) running.
+
+## Experiment O11: partial genes vs pyrodigal closed ends (`-c`)
+
+Code `9b759b0` (adds TransDecoder `--no_refine_starts`, see below), both arms resumed from the benchmark assemblies,
+so the only difference is pyrodigal's `-c` (no genes running off contig edges; this also switches the contig-edge rule
+off, since it only fires on partial genes). Runs: `/abga/work/andreyp/ci_metagt/v2_runs/exp/{default,closed}_9b759b0`.
+
+| Dataset   | Arm     | # seqs  | # unaligned | Captured 95% | Misasm | Spearman (sims: all / detected; real: vs featureCounts all / complete / partial) | metaG CDS / ORF / edge-ORF |
+| --------- | ------- | ------- | ----------- | ------------ | ------ | -------------------------------------------------------------------------------- | -------------------------- |
+| Simple7   | default | 15,592  | 1,658       | 79.3         | 0      | 0.966 / 0.997                                                                    | 15,577 / 6 / 9             |
+| Simple7   | `-c`    | 15,554  | 1,644       | 79.1         | 0      | 0.963 / 0.997                                                                    | 15,553 / 1 / 0             |
+| Medium20  | default | 50,307  | 11,499      | **63.6**     | 27     | **0.927** / 0.990                                                                | 46,764 / 1,088 / 2,455     |
+| Medium20  | `-c`    | 47,127  | **10,399**  | 59.8         | **18** | 0.832 / 0.988                                                                    | 46,010 / 1,117 / 0         |
+| Complex32 | default | 86,671  | 9,067       | **63.9**     | 79     | **0.675** / 0.883                                                                | 75,875 / 4,655 / 6,141     |
+| Complex32 | `-c`    | 76,199  | **7,017**   | 59.2         | **44** | 0.558 / 0.868                                                                    | 70,751 / 5,448 / 0         |
+| HumanGut  | default | 39,742  | –           | 14.2 ‡       | –      | 0.836 / 0.936 / 0.736 (ISR)                                                      | 13,476 / 25,032 / 1,234    |
+| HumanGut  | `-c`    | 35,722  | –           | 21.3 ‡       | –      | 0.957 / 0.957 / – (ISR)                                                          | 8,675 / 27,047 / 0         |
+| Rumen     | default | 147,672 | –           | 18.8 ‡       | –      | 0.936 / 0.977 / 0.795 (IU)                                                       | 94,105 / 45,765 / 7,802    |
+| Rumen     | `-c`    | 127,260 | –           | 27.1 ‡       | –      | 0.978 / 0.978 / – (IU)                                                           | 76,891 / 50,369 / 0        |
+
+‡ vs the arm's own predicted CDS (default: 101,909 / 557,913 incl. partial; `-c`: 40,656 / 284,965 closed CDS, close to
+v1 Prokka's 40,619 / 283,188), so only comparable to v1 within the `-c` arm (v1: 21.9 / 27.1).
+
+Findings:
+
+- **`-c` reproduces v1's real-data numbers**: ρ 0.957 (HumanGut, v1 0.954) and 0.978 (Rumen, v1 0.986), complete-gene
+  capture 21.3 / 27.1 (v1 21.9 / 27.1). On complete genes both arms agree (Rumen 0.977 vs 0.978): the lower overall ρ
+  of the default arm is only the partial genes entering the comparison, where featureCounts itself is a weak reference
+  (short contigs, fragments overhanging the gene).
+- **On the sims (truth available) partial genes help**: capture +3.8 / +4.7 pts and Spearman vs true counts 0.927 vs
+  0.832 (Medium20), 0.675 vs 0.558 (Complex32); `-c` falls back to v1's quantification level (v1: 0.852 / 0.596).
+  With `-c`, transcript parts over contig-edge genes are metaG-aligned but unexplained, so neither a CDS nor an ORF
+  represents them.
+- **Partial genes cost precision**: #unaligned −1,100 / −2,050 and misassemblies 27 → 18, 79 → 44 with `-c` (v1: 17 /
+  41). Partial metaG CDS are ~10% (Medium20, 4,820) / 16% (Complex32, 13,991) of the catalogue but give 15/27 and
+  42/79 misassemblies: a 0.3% misassembly rate vs 0.03–0.05% for complete CDS. The other default-arm misassemblies
+  are complete CDS (12 / 29) and edge-ORFs (0 / 7).
+- Options for O11: keep partial genes (best recall and quantification; the default now); `-c` (v1-like precision,
+  loses ~4 pts capture and most of the salmon gain); or a minimum length / coverage requirement for partial CDS
+  (untested; would target the short fragments that carry the misassemblies and the featureCounts disagreement).
+
+**TransDecoder start refinement**: the first `-c` run on Complex32 crashed in TransDecoder.Predict (start-PWM training
+on the 500 longest ORFs found only 5 complete starts: "pwm length = 0"). Fixed with `--no_refine_starts` (7dc6f97);
+effect on the default arm is negligible (Medium20 capture 63.46 → 63.58, Complex32 63.14 → 63.86, Spearman unchanged
+to 3 decimals). The main tables above are from the earlier code and remain representative.
