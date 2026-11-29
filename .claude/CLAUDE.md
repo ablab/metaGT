@@ -5,7 +5,7 @@ metagenome. It swaps transcripts for the metagenome CDS they cover, adds ORFs fr
 remaining transcripts, dereplicates with MMseqs2, and quantifies with kallisto.
 Paper: doi:10.3389/fmicb.2022.981458. Upstream: https://github.com/ablab/metaGT (maintainer: Andrey Prjibelski).
 
-**Status (2026-11-29): Phase 0 and Phase 1a (nf-core skeleton) done on `dev`** (v1 baseline: [docs/baseline-v1.md](docs/baseline-v1.md)); next is 1b (samplesheet + co-assembly). `main` stays untouched until a full working v2. The code dates from 2021–2023 (nf-core 2021 template) and does
+**Status (2026-11-29): v2 pipeline implemented end to end on `dev`** (Phase 1a–1d; v1 baseline: [docs/baseline-v1.md](docs/baseline-v1.md)); first v2 benchmark runs and 1e (migration note, release) pending. `main` stays untouched until a full working v2. The code dates from 2021–2023 (nf-core 2021 template) and does
 not run on current Nextflow. Decided: re-scaffold on the nf-core template, go straight to a v2.0.0 with
 fixed algorithm (correction = proper CDS extraction), pyrodigal instead of Prokka (Bakta later), paired-end
 reads only, samplesheet + per-group co-assembly + count matrix. The old code is kept only as a baseline and paper reference. Read these before
@@ -25,11 +25,20 @@ changing anything:
 merged from the local `TEMPLATE` branch so `nf-core pipelines sync` works). v1 code is only in `legacy-v1` / tag
 `v1.0.0`; [docs/architecture.md](docs/architecture.md) describes v1.
 
-`main.nf` · `workflows/metagt.nf` (pipeline logic) · `subworkflows/local/utils_nfcore_metagt_pipeline` (init/completion,
-samplesheet parsing) · `modules/nf-core/*` (installed with `nf-core modules install`, tracked in `modules.json`) ·
-`conf/{base,modules,test,test_full}.config` · `conf/containers_*.config` (Seqera container/conda-lock pins per
-platform) · `nextflow_schema.json` + `assets/schema_input.json` (nf-schema) · `tests/` (nf-test pipeline tests
-`*.nf.test`, plus the metaGT benchmark kit: `tests/github/`, `tests/baseline_v1/`, `tests/data/`).
+`main.nf` · `workflows/metagt.nf` (pipeline logic) · `subworkflows/local/assembly` (per-group read concatenation,
+metaSPAdes/rnaSPAdes, PREPARE_ASSEMBLY) · `subworkflows/local/utils_nfcore_metagt_pipeline` (init/completion,
+`validateSamplesheet()` with nf-test function tests) · `modules/local/*` (prepare_assembly, extract_transcripts,
+catalogue_prepare, mmseqs_easylinclust, catalogue_finalize, merge_counts) · `modules/nf-core/*` (cat/fastq, spades,
+pyrodigal, minimap2/align, transdecoder/longorf+predict, salmon/index+quant, fastqc, multiqc; tracked in
+`modules.json`) · `bin/metagt_*.py` (helpers: prepare_assembly, extract = correction, catalogue, merge_counts) ·
+`conf/{base,modules,test,test_full}.config` · `nextflow_schema.json` + `assets/schema_input.json` · `tests/`:
+`default.nf.test` (pipeline snapshot), `python/` (pytest for bin/), `github/` (metagt_eval.py, evaluate_v2.py),
+`baseline_v1/`, `data/`.
+
+Data flow per group: reads → (CAT_FASTQ) → SPADES_METAG / SPADES_METAT → PREPARE_ASSEMBLY → PYRODIGAL (unless a GFF
+is provided) → MINIMAP2_ALIGN (transcripts → contigs) → EXTRACT_TRANSCRIPTS (selected CDS + metaG-absent segments) →
+TRANSDECODER (segments) → CATALOGUE_PREPARE → MMSEQS_EASYLINCLUST → CATALOGUE_FINALIZE → SALMON_INDEX → SALMON_QUANT
+(every metaT sample) → MERGE_COUNTS → MultiQC.
 
 ## Running / testing
 
@@ -51,6 +60,12 @@ in hosted CI only. Don't run two pipelines at once that build the same conda env
 each other's downloads in `~/miniconda3/pkgs`.
 
 Prettier (pre-commit) also formats the markdown under `.claude/`; run pre-commit before committing.
+
+Unit tests: `/abga/work/andreyp/ci_metagt/envs/eval/bin/python -m pytest tests/python` (bin/ helpers) and
+`NFT_WORKDIR=/abga/work/andreyp/ci_metagt/nft-work NXF_CONDA_CACHEDIR=/abga/work/andreyp/ci_metagt/conda_v2 nf-test test --profile +conda`
+(samplesheet function tests + pipeline snapshot). Benchmark runs: from a `git archive` snapshot under
+`/abga/work/andreyp/ci_metagt/v2_runs/code/<commit>` (bin/ scripts are staged at task start, so never point a long
+run at the working tree), scored with `tests/github/evaluate_v2.py`.
 
 ## Conventions for the revamp
 

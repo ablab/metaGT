@@ -75,9 +75,9 @@ unit-tested in parallel with 1b/1c, and tried without Nextflow on the Phase-0 fi
       are tested in hosted CI only (none on the lab host). Hosted CI must run a **pinned** 26.10.x as well as
       25.10.4: the template's `latest-everything` job is continue-on-error.
 
-### 1b. Inputs and multi-sample model (D4, D9, D15)
+### 1b. Inputs and multi-sample model (D4, D9, D15) — done (2026-11-29) except D10 shortcut flags
 
-- [ ] **Samplesheet:** `sample, group, type{metagenome,metatranscriptome}, fastq_1, fastq_2, assembly, gff, strandedness`.
+- [x] **Samplesheet:** `sample, group, type{metagenome,metatranscriptome}, fastq_1, fastq_2, assembly, gff, strandedness`.
   - Reads rows must be paired (`fastq_1` + `fastq_2`). Single-end rows are rejected by schema validation (D15).
   - Each group needs ≥ 1 metaG source (reads or assembly) and ≥ 1 metaT **reads** row (quantification needs reads).
   - If a group has both an assembly and reads of the same type, the assembly wins. metaG reads are then ignored
@@ -88,21 +88,22 @@ unit-tested in parallel with 1b/1c, and tried without Nextflow on the Phase-0 fi
     sample/MAG mapping goes into `catalogue.tsv` (issue #5).
   - An empty assembly is an error naming the sample (B8).
   - Uncompressed FASTQ is accepted. The schema pattern is widened, because the `/abga` sims are partly uncompressed.
-- [ ] **Strandedness** (`auto`/`unstranded`/`forward`/`reverse`, default `auto`, as in nf-core/rnaseq).
+- [x] **Strandedness** (`auto`/`unstranded`/`forward`/`reverse`, default `auto`, as in nf-core/rnaseq).
   - A group whose metaT samples disagree is assembled unstranded.
   - Stranded groups get rnaSPAdes `--ss rf|fr`, so transcripts come out in sense orientation; sense-only CDS
     coverage (on by default); ORF calling on the transcript strand only (C5).
   - The salmon library type comes from the column. A mismatch with salmon's detected type is a warning in the report.
-- [ ] **Co-assembly:** per group and type, `cat/fastq` concatenates the reads into one PE library. The stock nf-core
+- [x] **Co-assembly:** per group and type, `cat/fastq` concatenates the reads into one PE library. The stock nf-core
       SPADES module then runs metaSPAdes or rnaSPAdes. SPAdes `--memory` comes from `task.memory`, with a
       retry-with-more-memory strategy, and the run summary warns when a group's read-pair total is large.
   - One catalogue per group.
   - **Every** metaT sample is quantified → `counts.tsv` + `tpm.tsv` (issue #6, B1–B3).
-- [ ] Drop `--yaml` (E4) and `--sam` (C10). The shortcut flags (D10) build a one-group samplesheet, saved to `pipeline_info/`.
+- [x] Drop `--yaml` (E4) and `--sam` (C10).
+- [ ] The shortcut flags (D10) build a one-group samplesheet, saved to `pipeline_info/`. Not implemented yet.
 
-### 1c. Modules
+### 1c. Modules — done (2026-11-29); fastp not added yet (O8)
 
-- [ ] nf-core modules:
+- [x] nf-core modules:
   - `fastqc`, `fastp` (O8), `cat/fastq`, `spades` (4.x);
   - `minimap2/align`: keep `-Y`, or count hard clips when projecting supplementary alignments;
   - `samtools/*`;
@@ -110,20 +111,20 @@ unit-tested in parallel with 1b/1c, and tried without Nextflow on the Phase-0 fi
   - `transdecoder/*` (the module pins 5.7.1 and handles its nested output, so E1 is fixed) **or** `pyrodigal` for
     transcript ORFs (O2);
   - `salmon/index` + `salmon/quant`, `multiqc`.
-- [ ] Salmon specifics:
+- [x] Salmon specifics:
   - never pass a genome to `SALMON_INDEX` (it becomes decoys and steals reads overhanging CDS ends);
   - `SALMON_QUANT` always passes `--geneMap`, so supply a tx2gene file (catalogue entry → itself, or → cluster);
   - pin the version: salmon 2.x releases often and each release notes that results change. A module bump is a
     re-benchmarking PR.
-- [ ] Local modules:
+- [x] Local modules:
   - `MMSEQS_EASYLINCLUST` (no nf-core module exists; offer it upstream);
   - `EXTRACT_TRANSCRIPTS` (= correction, 1d);
   - `BUILD_CATALOGUE` (clustering + provenance table);
   - `MERGE_COUNTS`.
-- [ ] Python helpers: one small, typed, pytest-covered module set (`bin/metagt_*.py` or a tiny package with its own
+- [x] Python helpers (pytest: `tests/python`, 32 tests): one small, typed, pytest-covered module set (`bin/metagt_*.py` or a tiny package with its own
       container). Must work with any FASTA header style (C4). New code under the repo's MIT license; don't carry over
       v1's "Saint Petersburg State University, All Rights Reserved" header.
-- [ ] Synthetic cases (`.claude/tools/correction_cases.py`) rebuilt with real coding sequences: ATG + sense codons +
+- [x] Synthetic cases rebuilt with real coding sequences in `tests/python/test_extract.py` (hand-built alignments; supersedes `.claude/tools/correction_cases.py`): ATG + sense codons +
       stop (reverse-complemented for − genes), and planted ≥ 150 aa ORFs in novel tails. Without that, translation and
       ORF-calling assertions can't work. New cases:
   - contig-edge partial gene (T12);
@@ -134,24 +135,24 @@ unit-tested in parallel with 1b/1c, and tried without Nextflow on the Phase-0 fi
   - rRNA-like region;
   - empty input.
 
-### 1d. Transcript extraction = correction (D13)
+### 1d. Transcript extraction = correction (D13) — implemented (2026-11-29); defaults pending O2–O7
 
 Each rule is backed by a synthetic case in the unit tests.
 
-- [ ] **CDS coverage** (C3, P1).
+- [x] **CDS coverage** (C3, P1).
   - One pass over the BAM per contig; coverage from CIGAR M/=/X blocks (`get_blocks()`).
   - Correct 1-based inclusive boundaries (fully covered = 1.0).
   - Alignment filters: primary/supplementary only, `aln_min_identity` (from NM), `aln_min_mapq`, `aln_min_len` (O6).
     The T6 case (88% homolog) must be configurable to reject.
   - For stranded groups: sense alignments only.
   - Genome loaded once; GFF parsed directly (no SQLite). Target: minutes on Complex32 (P1 shows this is realistic).
-- [ ] **Selection:** CDS with union coverage ≥ `cds_min_coverage` (default 0.5 as in the paper; O3) (H1, C7).
+- [x] **Selection:** CDS with union coverage ≥ `cds_min_coverage` (default 0.5 as in the paper; O3) (H1, C7).
       Fragmented, partial and over-extended transcripts yield the genomic CDS.
-- [ ] **Partial metaG CDS at contig edges.** Applies to genes flagged partial, or missing a start/stop at a contig end.
+- [x] **Partial metaG CDS at contig edges.** Applies to genes flagged partial, or missing a start/stop at a contig end.
       If an aligned transcript extends past the contig end by ≥ `min_unexplained_len`, ORF-call the transcript. Keep the
       transcript ORF if it contains the CDS projection and is longer (label `metaT_ORF_extends_metaG`). Case T12.
-- [ ] **Orientation** (C13): every CDS in coding orientation. Assert by translation (no internal stops) in tests.
-- [ ] **Per-segment transcript accounting** (C2, H3). Project each primary/supplementary alignment onto forward
+- [x] **Orientation** (C13): every CDS in coding orientation. Assert by translation (no internal stops) in tests.
+- [x] **Per-segment transcript accounting** (C2, H3). Project each primary/supplementary alignment onto forward
       transcript coordinates (count hard clips; flip reverse-strand alignments). Every transcript base is then one of:
   - (a) _explained_: aligned inside a selected CDS;
   - (b) _metaG-aligned, unexplained_: a below-threshold CDS, intergenic sequence or an rRNA/ncRNA locus;
@@ -163,11 +164,11 @@ Each rule is backed by a synthetic case in the unit tests.
   not ORF-call gene3's segment; T9 ORF-calls its 899 bp tail. (v1's "unused" rule, a superset of (b) + (c), is what
   inflated v1's ORF count: baseline-v1.md.)
 
-- [ ] **Transcript filters** (C4): length from the sequence; coverage filter optional (SPAdes header if present);
+- [x] **Transcript filters** (C4): length from the sequence; coverage filter optional (SPAdes header if present);
       params `min_transcript_len`, `min_transcript_cov`.
-- [ ] **ORF calling** on (c) segments (C5): `TransDecoder.Predict` or pyrodigal (O2). Stranded groups: transcript strand
+- [x] **ORF calling** on (c) segments (C5): `TransDecoder.Predict` or pyrodigal (O2). Stranded groups: transcript strand
       only. Handle empty input.
-- [ ] **Catalogue and outputs** (H4, C8, F7).
+- [x] **Catalogue and outputs** (H4, C8, F7).
   - Cluster the metaG CDS first, then add only ORFs that match no CDS, so metaG CDS are the preferred
     representatives (linclust would otherwise keep the longest member, e.g. a read-through ORF) (O5).
   - IDs: metaG CDS keep the gene-caller ID; ORFs are `<transcript>.orfN`.
@@ -175,7 +176,7 @@ Each rule is backed by a synthetic case in the unit tests.
     `metaT_ORF_extends_metaG`, source contig/sample, covered fraction, supporting transcripts, cluster members).
   - A MultiQC custom table with catalogue composition and assembly stats.
   - Option to exclude the metaT-ORF branch (paper feature).
-- [ ] **Quantification** (C6, D11): salmon against the catalogue; per-sample `quant.sf` → merged `counts.tsv`
+- [x] **Quantification** (C6, D11): salmon against the catalogue; per-sample `quant.sf` → merged `counts.tsv`
       (NumReads) and `tpm.tsv`. Document that TPM is unreliable for entries shorter than the fragment length.
   - Report per sample: mapping rate, orphan count, detected library type, reads on short entries.
   - Compare with the v1 kallisto pseudoalignment rate (from the baseline work dirs) and with the featureCounts-
@@ -185,8 +186,7 @@ Each rule is backed by a synthetic case in the unit tests.
 
 ### 1e. Docs and release
 
-- [ ] README (`nextflow run ablab/metagt -r 2.0.0 -profile docker --input samplesheet.csv`), `docs/usage.md`,
-      `docs/output.md`.
+- [x] README usage, `docs/usage.md`, `docs/output.md` (2026-11-29).
 - [ ] Migration note (F1, F2, F5, D22), with a v1 → v2 mapping table and the **C13 advisory**. The table covers:
   - input flags → samplesheet (or the D10 shortcut flags);
   - `--gff` → the `gff` column;
@@ -200,7 +200,7 @@ Each rule is backed by a synthetic case in the unit tests.
   The advisory gives the fix recipe for v1 catalogues (reverse-complement CDS from minus-strand features) and the
   v1 run recipe (Nextflow ≤ 25.04 + `tests/baseline_v1/v1_overrides.config`).
 
-- [ ] CITATIONS.md + `assets/methods_description_template.yml`: every tool (SPAdes, pyrodigal, minimap2, samtools,
+- [x] CITATIONS.md + `assets/methods_description_template.yml`: every tool (SPAdes, pyrodigal, minimap2, samtools,
       TransDecoder/pyrodigal, MMseqs2, salmon, fastp, FastQC, MultiQC) and the Zenodo simulation dataset.
 - [ ] CHANGELOG with the benchmark table vs v1 and the paper; tag v2.0.0; GitHub release; Zenodo DOI.
 - [ ] Reply to and close issues #3, #5, #6, #7.
