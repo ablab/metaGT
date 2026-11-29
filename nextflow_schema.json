@@ -111,6 +111,31 @@
                 }
             }
         },
+        "catalogue_options": {
+            "title": "Catalogue options",
+            "type": "object",
+            "fa_icon": "fas fa-layer-group",
+            "description": "Clustering of the selected metagenome CDS and transcript ORFs into the gene catalogue (MMseqs2 easy-linclust).",
+            "properties": {
+                "cluster_min_seq_id": {
+                    "type": "number",
+                    "default": 0.9,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-equals",
+                    "description": "Minimum sequence identity for two catalogue candidates to be clustered (--min-seq-id).",
+                    "help_text": "Replaces v1's --cluster_idy. Identity is computed over the shorter sequence (--seq-id-mode 2)."
+                },
+                "cluster_min_cov": {
+                    "type": "number",
+                    "default": 0.8,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-percentage",
+                    "description": "Minimum coverage of the member by the cluster representative (-c with --cov-mode 1)."
+                }
+            }
+        },
         "institutional_config_options": {
             "title": "Institutional config options",
             "type": "object",
@@ -268,6 +293,9 @@
         },
         {
             "$ref": "#/$defs/transcript_extraction_options"
+        },
+        {
+            "$ref": "#/$defs/catalogue_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"

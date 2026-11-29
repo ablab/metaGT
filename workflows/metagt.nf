@@ -11,6 +11,9 @@ include { MINIMAP2_ALIGN         } from '../modules/nf-core/minimap2/align/main'
 include { EXTRACT_TRANSCRIPTS    } from '../modules/local/extract_transcripts'
 include { TRANSDECODER_LONGORF   } from '../modules/nf-core/transdecoder/longorf/main'
 include { TRANSDECODER_PREDICT   } from '../modules/nf-core/transdecoder/predict/main'
+include { CATALOGUE_PREPARE      } from '../modules/local/catalogue_prepare'
+include { MMSEQS_EASYLINCLUST    } from '../modules/local/mmseqs_easylinclust'
+include { CATALOGUE_FINALIZE     } from '../modules/local/catalogue_finalize'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -104,6 +107,30 @@ workflow METAGT {
             folder: folder
         }
     TRANSDECODER_PREDICT(ch_predict_in.fasta, ch_predict_in.folder)
+
+    //
+    // MODULES: catalogue per group = selected metaG CDS + transcript ORFs, clustered (MMseqs2 easy-linclust);
+    // a cluster is represented by a metaG CDS whenever it contains one
+    //
+    CATALOGUE_PREPARE(
+        EXTRACT_TRANSCRIPTS.out.cds
+            .join(EXTRACT_TRANSCRIPTS.out.edge, failOnMismatch: true)
+            .join(TRANSDECODER_PREDICT.out.cds.join(TRANSDECODER_PREDICT.out.pep, failOnMismatch: true), remainder: true)
+            .map { row -> [row[0], row[1], row[2], row.size() > 3 && row[3] ? row[3] : [], row.size() > 4 && row[4] ? row[4] : []] }
+    )
+    def ch_combined = CATALOGUE_PREPARE.out.fasta.branch { meta, fa ->
+        empty: fa.size() == 0
+        ok   : true
+    }
+    ch_combined.empty.subscribe { meta, _fa -> log.warn("Group '${meta.id}': no CDS selected and no ORFs found, so its catalogue is empty") }
+    MMSEQS_EASYLINCLUST(ch_combined.ok)
+    CATALOGUE_FINALIZE(
+        CATALOGUE_PREPARE.out.entries
+            .join(ch_combined.ok, failOnMismatch: false)
+            .join(MMSEQS_EASYLINCLUST.out.clusters, failOnMismatch: true)
+            .join(EXTRACT_TRANSCRIPTS.out.cds_table, failOnMismatch: false)
+            .join(ASSEMBLY.out.metag_contigs, failOnMismatch: false)
+    )
     ch_multiqc_files = ch_multiqc_files.mix(FASTQC.out.zip.map{ _meta, file -> file })
 
     //
