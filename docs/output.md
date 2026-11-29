@@ -6,28 +6,96 @@ This document describes the output produced by the pipeline. Most of the plots a
 
 The directories listed below will be created in the results directory after the pipeline has finished. All paths are relative to the top-level results directory.
 
-<!-- TODO nf-core: Write this documentation describing your workflow's output -->
-
 ## Pipeline overview
 
-The pipeline is built using [Nextflow](https://www.nextflow.io/) and processes data using the following steps:
+Results are written per group (`<group>` below) under `--outdir`:
 
-- [FastQC](#fastqc) - Raw read QC
-- [MultiQC](#multiqc) - Aggregate report describing results and QC from the whole pipeline
-- [Pipeline information](#pipeline-information) - Report metrics generated during the workflow execution
+- [FastQC](#fastqc): raw read QC
+- [Assembly](#assembly): co-assemblies
+- [Genes](#genes): metagenome gene prediction
+- [Extraction](#extraction): which metagenome CDS were selected and how each transcript was explained
+- [Catalogue](#catalogue): the gene catalogue
+- [Quantification](#quantification): per-sample salmon results and count matrices
+- [MultiQC](#multiqc): report
+- [Pipeline information](#pipeline-information)
 
 ### FastQC
 
 <details markdown="1">
 <summary>Output files</summary>
 
-- `fastqc/`
-  - `*_fastqc.html`: FastQC report containing quality metrics.
-  - `*_fastqc.zip`: Zip archive containing the FastQC report, tab-delimited data file and plot images.
+- `fastqc/`: `<group>_<metaG|metaT>_<sample>[_runN]_fastqc.{html,zip}` per read pair.
 
 </details>
 
-[FastQC](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/) gives general quality metrics about your sequenced reads. It provides information about the quality score distribution across your reads, per base sequence content (%A/T/G/C), adapter contamination and overrepresented sequences. For further reading and documentation see the [FastQC help pages](http://www.bioinformatics.babraham.ac.uk/projects/fastqc/Help/).
+### Assembly
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `assembly/<group>/`
+  - `<group>.metagenome.scaffolds.fa.gz`, `<group>.metagenome.assembly.gfa.gz`, `<group>.metagenome.spades.log`: metaSPAdes co-assembly.
+  - `<group>.metatranscriptome.transcripts.fa.gz`, `<group>.metatranscriptome.assembly.gfa.gz`, `<group>.metatranscriptome.spades.log`: rnaSPAdes co-assembly.
+
+Not written for the types a group provides as `assembly`.
+
+</details>
+
+### Genes
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `genes/<group>/<group>.metagenome.{gff.gz,faa.gz}`: pyrodigal (`-p meta`) genes on the metagenome assembly. Not
+  written when the group provides a `gff`.
+
+</details>
+
+### Extraction
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `extraction/<group>/`
+  - `<group>.cds.tsv`: every metagenome CDS covered by at least one transcript. Columns: covered fraction, whether it
+    was selected (coverage ≥ `--cds_min_coverage`), partial flags, genetic code, supporting transcripts.
+  - `<group>.transcripts.tsv`: per transcript, the bases explained by selected CDS, aligned to the metagenome but
+    unexplained, and absent from the metagenome; the CDS it supports; the segments sent to ORF calling.
+  - `<group>.edge.tsv`: transcripts that continue past a contig end where a metagenome gene is truncated.
+  - `<group>.summary.tsv`: counts behind the MultiQC table.
+
+</details>
+
+### Catalogue
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `catalogue/<group>/`
+  - `<group>.catalogue.fna` / `.faa`: one entry per cluster, in coding orientation; proteins use the contig's genetic code.
+  - `<group>.catalogue.tsv`: per entry, the label (`metaG_CDS`, `metaT_ORF`, `metaT_ORF_extends_metaG`), contig
+    coordinates (and the provided sample it came from), covered fraction, supporting transcripts, ORF coordinates on
+    its transcript, cluster size and members.
+  - `<group>.members.tsv`: every clustered candidate and its catalogue entry.
+  - `<group>.tx2gene.tsv`, `<group>.catalogue_summary.tsv`: helper files.
+
+A cluster is represented by a metagenome CDS whenever it contains one. Transcript ORFs (`<transcript>.orfN`) enter
+the catalogue only from transcript sequence absent from the metagenome.
+
+</details>
+
+### Quantification
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `quantification/<group>/`
+  - `<group>.counts.tsv` / `<group>.tpm.tsv`: catalogue entries × metatranscriptome samples (salmon NumReads / TPM).
+    TPM is unreliable for entries shorter than the fragment length.
+  - `<group>.quant_summary.tsv`: per sample, the mapping rate, library type, strand bias and inconsistent/orphan fragments.
+  - `<group>_<sample>/`: salmon output (`quant.sf`, `lib_format_counts.json`, `aux_info/`, `logs/`).
+
+</details>
 
 ### MultiQC
 

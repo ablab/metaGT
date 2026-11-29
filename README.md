@@ -42,25 +42,20 @@ Planned v2 steps:
 > [!NOTE]
 > If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/get_started/environment_setup/overview) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/get_started/run-your-first-pipeline) with `-profile test` before running the workflow on actual data.
 
-<!-- TODO nf-core: Describe the minimum required steps to execute the pipeline, e.g. how to prepare samplesheets.
-     Explain what rows and columns represent. For instance (please edit as appropriate):
+First, prepare a samplesheet: one row per paired-end read set or provided assembly, with a `group` for the samples
+that share a co-assembly and a catalogue:
 
-First, prepare a samplesheet with your input data that looks as follows:
-
-`samplesheet.csv`:
-
-```csv
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
+```csv title="samplesheet.csv"
+sample,group,type,fastq_1,fastq_2,assembly,gff,strandedness
+site1_dna,site1,metagenome,site1_dna_R1.fastq.gz,site1_dna_R2.fastq.gz,,,
+site1_rna_t0,site1,metatranscriptome,site1_rna_t0_R1.fastq.gz,site1_rna_t0_R2.fastq.gz,,,reverse
+site1_rna_t1,site1,metatranscriptome,site1_rna_t1_R1.fastq.gz,site1_rna_t1_R2.fastq.gz,,,reverse
 ```
 
-Each row represents a fastq file (single-end) or a pair of fastq files (paired end).
-
--->
+Each group needs metagenome reads (or a metagenome assembly) and metatranscriptome reads. See the
+[usage documentation](docs/usage.md) for all columns and rules.
 
 Now, you can run the pipeline using:
-
-<!-- TODO nf-core: update the following command to include all required parameters for a minimal example -->
 
 ```bash
 nextflow run ablab/metagt \

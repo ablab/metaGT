@@ -4,51 +4,71 @@
 
 ## Introduction
 
-<!-- TODO nf-core: Add documentation about anything specific to running your pipeline. For general topics, please point to (and add to) the main nf-core website. -->
+metaGT builds a gene catalogue from a metatranscriptome with the help of a metagenome from the same community, and
+quantifies it in every metatranscriptome sample. Samples are organised in **groups**. Per group, all metagenome read
+pairs are co-assembled (metaSPAdes), all metatranscriptome read pairs are co-assembled (rnaSPAdes), genes are
+predicted on the metagenome (pyrodigal), and transcripts are aligned to the metagenome contigs (minimap2).
+Metagenome CDS covered by transcripts replace the transcripts (partial, fragmented and over-extended transcripts all
+yield the genomic CDS). Transcript sequence absent from the metagenome contributes ORFs (TransDecoder). The CDS and
+ORFs are clustered (MMseqs2) into one catalogue per group, and each metatranscriptome sample of the group is
+quantified against it (salmon).
 
 ## Samplesheet input
 
-You will need to create a samplesheet with information about the samples you would like to analyse before running the pipeline. Use this parameter to specify its location. It has to be a comma-separated file with 3 columns, and a header row as shown in the examples below.
+Pass a comma-separated samplesheet with a header row:
 
 ```bash
 --input '[path to samplesheet file]'
 ```
 
-### Multiple runs of the same sample
+| Column         | Required              | Description                                                                                                                             |
+| -------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `sample`       | yes                   | Sample name (no spaces). Rows with the same sample, group and type are runs of one sample and are concatenated.                         |
+| `group`        | no (default `group1`) | Samples of one group share a co-assembly and a catalogue (letters, digits, `_`, `.`, `-`).                                              |
+| `type`         | yes                   | `metagenome` or `metatranscriptome`.                                                                                                    |
+| `fastq_1`      | reads rows            | Read 1 FASTQ (`.fq`/`.fastq`, optionally `.gz`).                                                                                        |
+| `fastq_2`      | with `fastq_1`        | Read 2 FASTQ. **Paired-end reads only**: metaSPAdes accepts a single paired-end library, so single-end rows are rejected.               |
+| `assembly`     | instead of reads      | A provided assembly (FASTA, optionally `.gz`): metagenome contigs/MAGs, or a metatranscriptome assembly.                                |
+| `gff`          | no                    | Gene annotation for a provided metagenome `assembly`. Its seqids must be contig IDs of that FASTA. Skips gene prediction for the group. |
+| `strandedness` | no (default `auto`)   | Metatranscriptome library: `auto`, `unstranded`, `forward` or `reverse` (as in nf-core/rnaseq; `reverse` = dUTP).                       |
 
-The `sample` identifiers have to be the same when you have re-sequenced the same sample more than once e.g. to increase sequencing depth. The pipeline will concatenate the raw reads before performing any downstream analysis. Below is an example for the same sample sequenced across 3 lanes:
-
-```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L003_R1_001.fastq.gz,AEG588A1_S1_L003_R2_001.fastq.gz
-CONTROL_REP1,AEG588A1_S1_L004_R1_001.fastq.gz,AEG588A1_S1_L004_R2_001.fastq.gz
-```
-
-### Full samplesheet
-
-The pipeline will auto-detect whether a sample is single- or paired-end using the information provided in the samplesheet. The samplesheet can have as many columns as you desire, however, there is a strict requirement for the first 3 columns to match those defined in the table below.
-
-A final samplesheet file consisting of both single- and paired-end data may look something like the one below. This is for 6 samples, where `TREATMENT_REP3` has been sequenced twice.
+An [example samplesheet](../assets/samplesheet.csv) is provided with the pipeline:
 
 ```csv title="samplesheet.csv"
-sample,fastq_1,fastq_2
-CONTROL_REP1,AEG588A1_S1_L002_R1_001.fastq.gz,AEG588A1_S1_L002_R2_001.fastq.gz
-CONTROL_REP2,AEG588A2_S2_L002_R1_001.fastq.gz,AEG588A2_S2_L002_R2_001.fastq.gz
-CONTROL_REP3,AEG588A3_S3_L002_R1_001.fastq.gz,AEG588A3_S3_L002_R2_001.fastq.gz
-TREATMENT_REP1,AEG588A4_S4_L003_R1_001.fastq.gz,
-TREATMENT_REP2,AEG588A5_S5_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L003_R1_001.fastq.gz,
-TREATMENT_REP3,AEG588A6_S6_L004_R1_001.fastq.gz,
+sample,group,type,fastq_1,fastq_2,assembly,gff,strandedness
+site1_dna,site1,metagenome,site1_dna_R1.fastq.gz,site1_dna_R2.fastq.gz,,,
+site1_rna_t0,site1,metatranscriptome,site1_rna_t0_R1.fastq.gz,site1_rna_t0_R2.fastq.gz,,,reverse
+site1_rna_t1,site1,metatranscriptome,site1_rna_t1_R1.fastq.gz,site1_rna_t1_R2.fastq.gz,,,reverse
+site2_mags,site2,metagenome,,,site2_mags.fa.gz,site2_mags.gff,
+site2_rna,site2,metatranscriptome,site2_rna_R1.fastq.gz,site2_rna_R2.fastq.gz,,,auto
 ```
 
-| Column    | Description                                                                                                                                                                            |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sample`  | Custom sample name. This entry will be identical for multiple sequencing libraries/runs from the same sample. Spaces in sample names are automatically converted to underscores (`_`). |
-| `fastq_1` | Full path to FastQ file for Illumina short reads 1. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
-| `fastq_2` | Full path to FastQ file for Illumina short reads 2. File has to be gzipped and have the extension ".fastq.gz" or ".fq.gz".                                                             |
+### Rules checked before the run starts
 
-An [example samplesheet](../assets/samplesheet.csv) has been provided with the pipeline.
+- Every group needs at least one metagenome row (reads or assembly) and metatranscriptome **reads** (they are quantified).
+- A row has reads or an assembly, not both. A file may appear only once.
+- If a group provides a metagenome assembly, its metagenome reads are ignored (with a warning). If it provides a
+  metatranscriptome assembly, rnaSPAdes is skipped but the metatranscriptome reads are still quantified.
+- Either every metagenome assembly of a group has a `gff` or none has.
+- The reads of one group and type are either all gzipped or all uncompressed.
+- Several provided assemblies of a group are concatenated. Contig IDs get a `<sample>__` prefix only if they collide,
+  and the GFF is rewritten to match.
+
+### Strandedness
+
+Runs of one sample must agree. If the samples of a group disagree, the group is assembled as unstranded (with a
+warning). For a stranded group:
+
+- rnaSPAdes runs with `--ss fr|rf`, so transcripts come out in sense orientation;
+- only sense alignments count as coverage of a metagenome CDS;
+- ORFs are called on the transcript strand only;
+- salmon uses the matching library type (`auto` lets salmon detect it).
+
+A **provided** metatranscriptome assembly in a stranded group must also be in sense orientation.
+
+### Shortcuts not supported in v2
+
+v1's `--dna_reads/--rna_reads/--genome/--transcriptome/--gff/--sam/--yaml` flags are replaced by the samplesheet.
 
 ## Running the pipeline
 

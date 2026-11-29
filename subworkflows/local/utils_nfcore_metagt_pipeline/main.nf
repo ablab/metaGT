@@ -243,12 +243,16 @@ def validateSamplesheet(List rows) {
 // Generate methods description for MultiQC
 //
 def toolCitationText() {
-    // TODO nf-core: Optionally add in-text citation tools to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "Tool (Foo et al. 2023)" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
     def citation_text = [
             "Tools used in the workflow included:",
             "FastQC (Andrews 2010),",
+            "SPAdes (metaSPAdes, rnaSPAdes; Nurk et al. 2017, Bushmanova et al. 2019, Prjibelski et al. 2020),",
+            "Pyrodigal (Larralde 2022) / Prodigal (Hyatt et al. 2010),",
+            "minimap2 (Li 2018),",
+            "SAMtools (Danecek et al. 2021),",
+            "TransDecoder (Haas and Papanicolaou),",
+            "MMseqs2 (Steinegger and Söding 2017, 2018),",
+            "Salmon (Patro et al. 2017),",
             "MultiQC (Ewels et al. 2016)",
             "."
         ].join(' ').trim()
@@ -257,11 +261,19 @@ def toolCitationText() {
 }
 
 def toolBibliographyText() {
-    // TODO nf-core: Optionally add bibliographic entries to this list.
-    // Can use ternary operators to dynamically construct based conditions, e.g. params["run_xyz"] ? "<li>Author (2023) Pub name, Journal, DOI</li>" : "",
-    // Uncomment function in methodsDescriptionText to render in MultiQC report
     def reference_text = [
             "<li>Andrews S, (2010) FastQC, URL: https://www.bioinformatics.babraham.ac.uk/projects/fastqc/).</li>",
+            "<li>Nurk S, Meleshko D, Korobeynikov A, Pevzner PA (2017). metaSPAdes: a new versatile metagenomic assembler. Genome Research, 27(5), 824-834. doi: 10.1101/gr.213959.116</li>",
+            "<li>Bushmanova E, Antipov D, Lapidus A, Prjibelski AD (2019). rnaSPAdes: a de novo transcriptome assembler and its application to RNA-Seq data. GigaScience, 8(9), giz100. doi: 10.1093/gigascience/giz100</li>",
+            "<li>Prjibelski A, Antipov D, Meleshko D, Lapidus A, Korobeynikov A (2020). Using SPAdes De Novo Assembler. Current Protocols in Bioinformatics, 70(1), e102. doi: 10.1002/cpbi.102</li>",
+            "<li>Larralde M (2022). Pyrodigal: Python bindings and interface to Prodigal, an efficient method for gene prediction in prokaryotes. Journal of Open Source Software, 7(72), 4296. doi: 10.21105/joss.04296</li>",
+            "<li>Hyatt D, Chen GL, LoCascio PF, Land ML, Larimer FW, Hauser LJ (2010). Prodigal: prokaryotic gene recognition and translation initiation site identification. BMC Bioinformatics, 11, 119. doi: 10.1186/1471-2105-11-119</li>",
+            "<li>Li H (2018). Minimap2: pairwise alignment for nucleotide sequences. Bioinformatics, 34(18), 3094-3100. doi: 10.1093/bioinformatics/bty191</li>",
+            "<li>Danecek P, Bonfield JK, Liddle J, et al. (2021). Twelve years of SAMtools and BCFtools. GigaScience, 10(2), giab008. doi: 10.1093/gigascience/giab008</li>",
+            "<li>Haas BJ, Papanicolaou A. TransDecoder, URL: https://github.com/TransDecoder/TransDecoder</li>",
+            "<li>Steinegger M, Söding J (2017). MMseqs2 enables sensitive protein sequence searching for the analysis of massive data sets. Nature Biotechnology, 35(11), 1026-1028. doi: 10.1038/nbt.3988</li>",
+            "<li>Steinegger M, Söding J (2018). Clustering huge protein sequence sets in linear time. Nature Communications, 9(1), 2542. doi: 10.1038/s41467-018-04964-5</li>",
+            "<li>Patro R, Duggal G, Love MI, Irizarry RA, Kingsford C (2017). Salmon provides fast and bias-aware quantification of transcript expression. Nature Methods, 14(4), 417-419. doi: 10.1038/nmeth.4197</li>",
             "<li>Ewels, P., Magnusson, M., Lundin, S., & Käller, M. (2016). MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics , 32(19), 3047–3048. doi: /10.1093/bioinformatics/btw354</li>"
         ].join(' ').trim()
 
@@ -292,9 +304,8 @@ def methodsDescriptionText(mqc_methods_yaml) {
     meta["tool_citations"] = ""
     meta["tool_bibliography"] = ""
 
-    // TODO nf-core: Only uncomment below if logic in toolCitationText/toolBibliographyText has been filled!
-    // meta["tool_citations"] = toolCitationText().replaceAll(", \\.", ".").replaceAll("\\. \\.", ".").replaceAll(", \\.", ".")
-    // meta["tool_bibliography"] = toolBibliographyText()
+    meta["tool_citations"] = toolCitationText().replaceAll(", \\.", ".").replaceAll("\\. \\.", ".").replaceAll(", \\.", ".")
+    meta["tool_bibliography"] = toolBibliographyText()
 
 
     def methods_text = mqc_methods_yaml.text

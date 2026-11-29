@@ -14,13 +14,53 @@
 
 ## Pipeline tools
 
+- [SPAdes](https://github.com/ablab/spades) (metaSPAdes, rnaSPAdes)
+
+  > Prjibelski A, Antipov D, Meleshko D, Lapidus A, Korobeynikov A. Using SPAdes De Novo Assembler. Curr Protoc Bioinformatics. 2020;70(1):e102. doi: 10.1002/cpbi.102.
+
+  > Nurk S, Meleshko D, Korobeynikov A, Pevzner PA. metaSPAdes: a new versatile metagenomic assembler. Genome Res. 2017;27(5):824-834. doi: 10.1101/gr.213959.116.
+
+  > Bushmanova E, Antipov D, Lapidus A, Prjibelski AD. rnaSPAdes: a de novo transcriptome assembler and its application to RNA-Seq data. GigaScience. 2019;8(9):giz100. doi: 10.1093/gigascience/giz100.
+
+- [Pyrodigal](https://github.com/althonos/pyrodigal) / [Prodigal](https://github.com/hyattpd/Prodigal)
+
+  > Larralde M. Pyrodigal: Python bindings and interface to Prodigal, an efficient method for gene prediction in prokaryotes. J Open Source Softw. 2022;7(72):4296. doi: 10.21105/joss.04296.
+
+  > Hyatt D, Chen GL, LoCascio PF, Land ML, Larimer FW, Hauser LJ. Prodigal: prokaryotic gene recognition and translation initiation site identification. BMC Bioinformatics. 2010;11:119. doi: 10.1186/1471-2105-11-119.
+
+- [minimap2](https://github.com/lh3/minimap2)
+
+  > Li H. Minimap2: pairwise alignment for nucleotide sequences. Bioinformatics. 2018;34(18):3094-3100. doi: 10.1093/bioinformatics/bty191.
+
+- [SAMtools](https://github.com/samtools/samtools) / [pysam](https://github.com/pysam-developers/pysam)
+
+  > Danecek P, Bonfield JK, Liddle J, Marshall J, Ohan V, Pollard MO, Whitwham A, Keane T, McCarthy SA, Davies RM, Li H. Twelve years of SAMtools and BCFtools. GigaScience. 2021;10(2):giab008. doi: 10.1093/gigascience/giab008.
+
+- [TransDecoder](https://github.com/TransDecoder/TransDecoder)
+
+  > Haas BJ, Papanicolaou A. TransDecoder (Find Coding Regions Within Transcripts). https://github.com/TransDecoder/TransDecoder
+
+- [MMseqs2](https://github.com/soedinglab/MMseqs2)
+
+  > Steinegger M, Söding J. Clustering huge protein sequence sets in linear time. Nat Commun. 2018;9(1):2542. doi: 10.1038/s41467-018-04964-5.
+
+  > Steinegger M, Söding J. MMseqs2 enables sensitive protein sequence searching for the analysis of massive data sets. Nat Biotechnol. 2017;35(11):1026-1028. doi: 10.1038/nbt.3988.
+
+- [Salmon](https://github.com/COMBINE-lab/salmon)
+
+  > Patro R, Duggal G, Love MI, Irizarry RA, Kingsford C. Salmon provides fast and bias-aware quantification of transcript expression. Nat Methods. 2017;14(4):417-419. doi: 10.1038/nmeth.4197.
+
 - [FastQC](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)
 
-> Andrews, S. (2010). FastQC: A Quality Control Tool for High Throughput Sequence Data [Online].
+  > Andrews, S. (2010). FastQC: A Quality Control Tool for High Throughput Sequence Data [Online].
 
 - [MultiQC](https://pubmed.ncbi.nlm.nih.gov/27312411/)
 
-> Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics. 2016 Oct 1;32(19):3047-8. doi: 10.1093/bioinformatics/btw354. Epub 2016 Jun 16. PubMed PMID: 27312411; PubMed Central PMCID: PMC5039924.
+  > Ewels P, Magnusson M, Lundin S, Käller M. MultiQC: summarize analysis results for multiple tools and samples in a single report. Bioinformatics. 2016 Oct 1;32(19):3047-8. doi: 10.1093/bioinformatics/btw354. Epub 2016 Jun 16. PubMed PMID: 27312411; PubMed Central PMCID: PMC5039924.
+
+## Benchmark data
+
+- Simulated metagenome/metatranscriptome datasets of the metaGT paper: Zenodo, doi: [10.5281/zenodo.7152149](https://doi.org/10.5281/zenodo.7152149).
 
 ## Software packaging/containerisation tools
 
