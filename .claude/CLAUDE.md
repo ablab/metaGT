@@ -16,6 +16,7 @@ changing anything:
 - [docs/revamp-plan.md](docs/revamp-plan.md): decisions taken, phased plan, open decisions
 - [docs/test-data.md](docs/test-data.md): the paper's benchmark datasets (lab sims on `/abga`, SRA real data), truth files, evaluation protocol, Table 2 targets
 - [docs/baseline-v1.md](docs/baseline-v1.md): Phase-0 results of v1 on the paper datasets (vs paper Table 2)
+- [docs/benchmark-v2.md](docs/benchmark-v2.md): first end-to-end v2 runs on the same datasets, vs v1 and the paper
 - [docs/testing.md](docs/testing.md): v2 testing system (unit tests + IsoQuant-style per-dataset regression runs with baselines)
 - [tools/correction_cases.py](tools/correction_cases.py): synthetic correction cases (fragmented/partial/operon/over-extended/strand…), the seed for v2 regression tests
 

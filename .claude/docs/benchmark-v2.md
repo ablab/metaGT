@@ -1,0 +1,57 @@
+# metaGT v2 benchmark (first end-to-end runs)
+
+v2 code `6726078` (dev, 2026-11-29), Nextflow 26.10.7, conda, defaults (`--cds_min_coverage 0.5`, no alignment
+filters, TransDecoder, MMseqs2 0.9/0.8, salmon `--softclipOverhangs`). One metaG + one metaT sample per dataset,
+as in the paper. Scored with `tests/github/evaluate_v2.py` (same protocol as [baseline-v1.md](baseline-v1.md):
+capture = truth (TPM ≥ 1) covered ≥ 95% by one alignment, map-pb; misassemblies = our genomic definition, map-pb, gap
+1 kb). Runs: `/abga/work/andreyp/ci_metagt/v2_runs/bench/<dataset>` (`eval.json`).
+
+Per D21 these are a first comparison, not gates: thresholds are set with the maintainer later.
+
+## Simulated datasets
+
+| Dataset   | Run              | # seqs | # unaligned | Captured 95% | Misasm | Reverse-only | Spearman all / detected | metaG CDS / ORF / edge-ORF |
+| --------- | ---------------- | ------ | ----------- | ------------ | ------ | ------------ | ----------------------- | -------------------------- |
+| Simple7   | paper MetaGT     | 15,511 | 1,628       | 79.0         |        | 39.1%        |                         | 15,511 / 0 / –             |
+| Simple7   | v1 t=0.5         | 15,733 | 1,669       | 79.4         | 0      | 38.6%        | 0.966 / 0.997           | 15,536 / 197 / –           |
+| Simple7   | v2 rnaSPAdes 4.3 | 16,140 | 1,674       | 75.8         | 8      | –            | –                       |                            |
+| Simple7   | **v2**           | 15,592 | 1,658       | **79.2**     | 0      | **0%**       | 0.966 / 0.997           | 15,577 / 6 / 9             |
+| Medium20  | paper MetaGT     | 45,620 | 9,999       | 59.4         |        | 37.4%        |                         | 45,517 / 103 / –           |
+| Medium20  | v1 t=0.5         | 49,875 | 11,180      | 61.1         | 17     | 35.0%        | 0.852 / 0.988           | 45,758 / 4,117 / –         |
+| Medium20  | v2 rnaSPAdes 4.3 | 51,739 | 11,365      | 50.4         | 3      | –            | –                       |                            |
+| Medium20  | **v2**           | 50,353 | 11,516      | **63.5**     | 27     | **0%**       | **0.927** / 0.990       | 46,811 / 1,100 / 2,442     |
+| Complex32 | paper MetaGT     | 72,148 | 5,950       | 58.7         |        | 37.9%        |                         | 69,979 / 2,169 / –         |
+| Complex32 | v1 t=0.5         | 83,911 | 8,484       | 61.3         | 41     | 34.2%        | 0.596 / 0.877           | 70,528 / 13,383 / –        |
+| Complex32 | v2 rnaSPAdes 4.3 | 90,876 | 8,658       | 50.1         | 28     | –            | –                       |                            |
+| Complex32 | **v2**           | 87,012 | 9,128       | **63.1**     | 78     | **0%**       | **0.675** / 0.883       | 76,221 / 4,779 / 6,012     |
+
+Cost (CPU-hours from the trace, assemblies included; peak RSS): Simple7 4.9 h / 13.1 GB, Medium20 5.7 h / 11.2 GB,
+Complex32 6.5 h / 11.2 GB. v1: 5.2 h, 8.7 h, 14+ h (Complex32 with cached assemblies).
+
+Observations:
+
+- **Antisense CDS are gone** (reverse-only 0% everywhere; v1 34–39%).
+- **Capture:** v2 is at or above v1 at the paper's threshold (Simple7 79.2 vs 79.4; Medium20 63.5 vs 61.1;
+  Complex32 63.1 vs 61.3), and above the paper everywhere.
+- **Quantification:** salmon on the v2 catalogue is clearly better on the harder sets (Spearman all: Medium20
+  0.927 vs 0.852, Complex32 0.675 vs 0.596); detected-only is unchanged.
+- **rnaSPAdes 4.3** gives essentially the same transcripts as 3.15.0 (same counts ± a few, same capture).
+- **Precision is not better than v1 yet.** #unaligned is slightly higher (Medium20 +336, Complex32 +644 vs v1 t=0.5)
+  and well above the paper-era output.
+  - Per label, Medium20 unaligned entries are 10,468 metaG CDS / 376 ORFs / 672 edge-ORFs; Complex32 6,962 / 901 /
+    1,265. Most come from metaG CDS that do not match an expressed truth transcript (covered by transcripts of
+    unexpressed or barely expressed genes, or truncated at contig ends).
+  - The **contig-edge rule fires far more than expected** (Medium20 2,442, Complex32 6,012 entries). Those entries
+    capture 1,412 / 2,759 truth transcripts, but 28% / 21% of them align to nothing. Worth an experiment: rule off, or
+    a stricter version (e.g. require the extension to add ≥ X% to the CDS).
+- **Misassemblies rise** (Medium20 27 vs 17, Complex32 78 vs 41) and are almost all **metaG CDS** (Medium20 27/27,
+  Complex32 71/78). They come from the metagenome assembly (SPAdes 4.3 `--meta --only-assembler`, v1: 3.15.0) and/or
+  gene calls across chimeric junctions, not from the extraction or ORF logic. Relevant to O8 (assembly options).
+
+Candidate experiments before setting thresholds (map to open decisions): edge rule off/stricter; `--cds_min_coverage`
+0.25 vs 0.5 (O3); alignment identity filter (O6, could reject CDS supported only by other-strain transcripts on
+Complex32); metaSPAdes with error correction (O8).
+
+## Real datasets
+
+_HumanGut and Rumen running (code `d98fad5`)._
