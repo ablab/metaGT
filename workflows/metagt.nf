@@ -8,6 +8,7 @@ include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { ASSEMBLY               } from '../subworkflows/local/assembly'
 include { PYRODIGAL              } from '../modules/nf-core/pyrodigal/main'
 include { MINIMAP2_ALIGN         } from '../modules/nf-core/minimap2/align/main'
+include { EXTRACT_TRANSCRIPTS    } from '../modules/local/extract_transcripts'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -75,6 +76,17 @@ workflow METAGT {
             contigs    : [meta, contigs]
         }
     MINIMAP2_ALIGN(ch_align_in.transcripts, ch_align_in.contigs, true, 'bai', false, false)
+
+    //
+    // MODULE: transcript extraction = correction (select covered CDS, collect metaG-absent segments for ORF calling)
+    //
+    EXTRACT_TRANSCRIPTS(
+        MINIMAP2_ALIGN.out.bam
+            .join(MINIMAP2_ALIGN.out.index, failOnMismatch: true)
+            .join(ASSEMBLY.out.metag_assembly.map { meta, fa, _gff -> [meta, fa] }, failOnMismatch: true)
+            .join(ch_genes, failOnMismatch: true)
+            .join(ASSEMBLY.out.metat_assembly, failOnMismatch: true)
+    )
     ch_multiqc_files = ch_multiqc_files.mix(FASTQC.out.zip.map{ _meta, file -> file })
 
     //

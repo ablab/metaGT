@@ -43,6 +43,74 @@
                 }
             }
         },
+        "transcript_extraction_options": {
+            "title": "Transcript extraction options",
+            "type": "object",
+            "fa_icon": "fas fa-cut",
+            "description": "How metagenome CDS covered by transcripts are selected, and which transcript segments go to ORF calling.",
+            "properties": {
+                "cds_min_coverage": {
+                    "type": "number",
+                    "default": 0.5,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-percentage",
+                    "description": "Minimum fraction of a metagenome CDS covered by aligned transcripts for the CDS to enter the catalogue.",
+                    "help_text": "Coverage is the union of the aligned blocks of all passing transcript alignments over the CDS. The paper used 0.5; metaGT v1.0.0 effectively used 0.25."
+                },
+                "aln_min_identity": {
+                    "type": "number",
+                    "default": 0.0,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-equals",
+                    "description": "Minimum identity (1 - NM / alignment columns) of a transcript-to-contig alignment.",
+                    "help_text": "Alignments below this identity are ignored, so the transcript counts as absent from the metagenome there and goes to ORF calling. 0 keeps every alignment, as in v1."
+                },
+                "aln_min_mapq": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "fa_icon": "fas fa-filter",
+                    "description": "Minimum mapping quality of a transcript-to-contig alignment."
+                },
+                "aln_min_len": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "fa_icon": "fas fa-ruler-horizontal",
+                    "description": "Minimum aligned length (bp) of a transcript-to-contig alignment."
+                },
+                "min_unexplained_len": {
+                    "type": "integer",
+                    "default": 300,
+                    "minimum": 1,
+                    "fa_icon": "fas fa-ruler",
+                    "description": "Minimum length (bp) of a transcript segment absent from the metagenome for it to go to ORF calling.",
+                    "help_text": "Segments are soft-clipped tails, gaps between alignments and whole unaligned transcripts. Also the minimum overhang past a contig end that sends a transcript with a truncated metagenome gene to ORF calling."
+                },
+                "min_transcript_len": {
+                    "type": "integer",
+                    "default": 300,
+                    "minimum": 0,
+                    "fa_icon": "fas fa-ruler",
+                    "description": "Minimum transcript length (bp) for any of its segments to go to ORF calling."
+                },
+                "min_transcript_cov": {
+                    "type": "number",
+                    "default": 1.0,
+                    "minimum": 0,
+                    "fa_icon": "fas fa-layer-group",
+                    "description": "Minimum assembly coverage of a transcript for ORF calling, read from SPAdes-style headers ('_cov_<x>').",
+                    "help_text": "Ignored for transcripts whose header carries no coverage."
+                },
+                "orf_metag_unexplained": {
+                    "type": "boolean",
+                    "fa_icon": "fas fa-flask",
+                    "description": "Also send segments that align to the metagenome but lie outside any selected CDS to ORF calling (v1-like; for benchmarking)."
+                }
+            }
+        },
         "institutional_config_options": {
             "title": "Institutional config options",
             "type": "object",
@@ -197,6 +265,9 @@
     "allOf": [
         {
             "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/transcript_extraction_options"
         },
         {
             "$ref": "#/$defs/institutional_config_options"
