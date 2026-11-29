@@ -121,7 +121,7 @@ workflow METAGT {
             .join(TRANSDECODER_PREDICT.out.cds.join(TRANSDECODER_PREDICT.out.pep, failOnMismatch: true), remainder: true)
             .map { row -> [row[0], row[1], row[2], row.size() > 3 && row[3] ? row[3] : [], row.size() > 4 && row[4] ? row[4] : []] }
     )
-    def ch_combined = CATALOGUE_PREPARE.out.fasta.branch { meta, fa ->
+    def ch_combined = CATALOGUE_PREPARE.out.fasta.branch { _meta, fa ->
         empty: fa.size() == 0
         ok   : true
     }

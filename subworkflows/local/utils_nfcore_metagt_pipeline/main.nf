@@ -229,7 +229,7 @@ def validateSamplesheet(List rows) {
     def warnings = []
 
     rows.each { row ->
-        def (meta, fq1, fq2, asm, gff) = row
+        def (meta, fq1, _fq2, asm, gff) = row
         if (isSetValue(fq1) && isSetValue(asm)) {
             errors << "Sample '${meta.id}' (${meta.type}): a row has either reads or an assembly, not both"
         }
