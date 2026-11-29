@@ -6,6 +6,8 @@
 include { FASTQC                 } from '../modules/nf-core/fastqc/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { ASSEMBLY               } from '../subworkflows/local/assembly'
+include { PYRODIGAL              } from '../modules/nf-core/pyrodigal/main'
+include { MINIMAP2_ALIGN         } from '../modules/nf-core/minimap2/align/main'
 include { paramsSummaryMap       } from 'plugin/nf-schema'
 include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
@@ -52,6 +54,27 @@ workflow METAGT {
     // SUBWORKFLOW: per-group co-assembly (metaSPAdes, rnaSPAdes) and per-sample metaT reads
     //
     ASSEMBLY(ch_samplesheet)
+
+    //
+    // MODULE: gene prediction on metagenome assemblies without a provided GFF (pyrodigal -p meta, plan D3)
+    //
+    def ch_metag = ASSEMBLY.out.metag_assembly.branch { _meta, _fa, gff ->
+        provided: gff
+        predict : true
+    }
+    PYRODIGAL(ch_metag.predict.map { meta, fa, _gff -> [meta, fa] }, 'gff')
+    def ch_genes = ch_metag.provided.map { meta, _fa, gff -> [meta, gff] }.mix(PYRODIGAL.out.annotations)
+
+    //
+    // MODULE: align each group's transcripts to its metagenome contigs (sorted + indexed BAM)
+    //
+    def ch_align_in = ASSEMBLY.out.metat_assembly
+        .join(ASSEMBLY.out.metag_assembly.map { meta, fa, _gff -> [meta, fa] }, failOnMismatch: true, failOnDuplicate: true)
+        .multiMap { meta, transcripts, contigs ->
+            transcripts: [meta, transcripts]
+            contigs    : [meta, contigs]
+        }
+    MINIMAP2_ALIGN(ch_align_in.transcripts, ch_align_in.contigs, true, 'bai', false, false)
     ch_multiqc_files = ch_multiqc_files.mix(FASTQC.out.zip.map{ _meta, file -> file })
 
     //
