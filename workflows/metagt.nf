@@ -168,6 +168,30 @@ workflow METAGT {
     ch_multiqc_files = ch_multiqc_files.mix(FASTQC.out.zip.map{ _meta, file -> file })
 
     //
+    // MultiQC inputs: salmon per sample, and a metaGT table per group (catalogue composition, extraction stats)
+    //
+    ch_multiqc_files = ch_multiqc_files.mix(SALMON_QUANT.out.results.map { _meta, dir -> dir })
+    def mqc_header = [
+        "# id: 'metagt_catalogue'",
+        "# section_name: 'metaGT catalogue'",
+        "# description: 'Per group: catalogue entries by origin, metagenome CDS covered/selected, transcripts sent to ORF calling, and the share of transcript bases explained by selected CDS.'",
+        "# plot_type: 'table'",
+        ['group', 'metaG_CDS', 'metaT_ORF', 'metaT_ORF_extends_metaG', 'CDS_covered', 'CDS_selected', 'transcripts',
+         'transcripts_to_ORF_calling', 'transcript_bp_explained_pct'].join('\t'),
+    ].join('\n')
+    def ch_catalogue_mqc = CATALOGUE_FINALIZE.out.summary
+        .join(EXTRACT_TRANSCRIPTS.out.summary, failOnMismatch: false)
+        .map { meta, cat_summary, ext_summary ->
+            def cat = cat_summary.readLines().drop(1).collectEntries { line -> def f = line.split('\t'); [(f[0]): f[1]] }
+            def ext = ext_summary.readLines().collectEntries { line -> def f = line.split('\t'); [(f[0]): f[1] as long] }
+            def bp  = ext.bp_explained + ext.bp_metag_unexplained + ext.bp_metag_absent
+            [meta.id, cat.metaG_CDS, cat.metaT_ORF, cat.metaT_ORF_extends_metaG, ext.cds_covered, ext.cds_selected,
+             ext.transcripts, ext.transcripts_to_orf_calling, bp ? String.format('%.1f', 100.0 * ext.bp_explained / bp) : 'NA'].join('\t')
+        }
+        .collectFile(name: 'metagt_catalogue_mqc.tsv', newLine: true, sort: true, seed: mqc_header)
+    ch_multiqc_files = ch_multiqc_files.mix(ch_catalogue_mqc)
+
+    //
     // Collate and save software versions
     //
     def topic_versions = channel.topic("versions")
