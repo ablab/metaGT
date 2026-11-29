@@ -79,7 +79,7 @@ Not written for the types a group provides as `assembly`.
     orientation (prodigal convention): `00` complete, `10` runs off the contig's left end, `01` off the right end,
     `11` both (the gene spans the whole contig). On a `+` gene the left digit means "no start codon" and the right
     "no stop codon"; on a `-` gene it is the other way round. Only a CDS with a start codon has its first codon
-    translated as `M` (alternative starts such as GTG included); a partial CDS starts mid-protein.
+    translated as `M` (alternative starts such as GTG included); a CDS without one starts mid-protein.
   - `<group>.members.tsv`: every clustered candidate and its catalogue entry.
   - `<group>.tx2gene.tsv`, `<group>.catalogue_summary.tsv`: helper files.
 
