@@ -147,3 +147,40 @@ Findings:
 on the 500 longest ORFs found only 5 complete starts: "pwm length = 0"). Fixed with `--no_refine_starts` (7dc6f97);
 effect on the default arm is negligible (Medium20 capture 63.46 → 63.58, Complex32 63.14 → 63.86, Spearman unchanged
 to 3 decimals). The main tables above are from the earlier code and remain representative.
+
+### What partial CDS are and why they behave differently
+
+Partial CDS are pyrodigal genes that run off a contig end (`partial` ≠ `00` in `genes/*.gff`, `extraction/*.cds.tsv`
+and `catalogue/*.catalogue.tsv`; contig-orientation flags, see docs/output.md). Profile of the default arm
+(`9b759b0`):
+
+| Dataset   | Contigs < 1 kb | All CDS: complete / one end / both ends | Median contig (complete / one end / both) | CDS < 300 bp (complete / partial) | Catalogue metaG CDS partial | Unaligned to truth (complete / one end / both) |
+| --------- | -------------- | --------------------------------------- | ----------------------------------------- | --------------------------------- | --------------------------- | ---------------------------------------------- |
+| Simple7   | 50%            | 98.8 / 1.0 / 0.2%                       | 218 kb / 2.6 kb / 125 bp                  | 9% / 58–87%                       | 90 of 15.6k                 | 10.5 / 26.6 / 27.3%                            |
+| Medium20  | 65%            | 81.6 / 12.5 / 5.8%                      | 121 kb / 1.5 kb / 276 bp                  | 11% / 48–60%                      | 4.8k of 46.8k (10%)         | 21.2 / 32.7 / 29.5%                            |
+| Complex32 | 71%            | 68.8 / 20.0 / 11.2%                     | 50 kb / 1.2 kb / 268 bp                   | 13% / 51–63%                      | 14.0k of 75.9k (18%)        | 6.7 / 18.9 / 22.9%                             |
+| HumanGut  | 90%            | 21.4 / 41.6 / 36.9%                     | 6.7 kb / 477 bp / 263 bp                  | 18% / 63–65%                      | 8.3k of 13.5k (62%)         | –                                              |
+| Rumen     | 87%            | 32.7 / 38.0 / 29.4%                     | 13 kb / 576 bp / 258 bp                   | 17% / 62–65%                      | 36.7k of 94.1k (39%)        | –                                              |
+
+- **Cause: assembly fragmentation.** Partial genes sit on short contigs: "both ends" genes are the whole contig
+  (median ~260 bp, i.e. a gene fragment that metaSPAdes could not extend, typically at strain variation or
+  low coverage). Their share tracks the fraction of short contigs: 1% on Simple7, 21–31% on the harder sims,
+  67–79% on the real gut/rumen metagenomes. Missing start and missing stop are equally frequent.
+- **Selection:** on the real data partial CDS are selected less often (9–15% vs 24–32% of complete), but there are
+  so many that they are 39% (Rumen) to 62% (HumanGut) of the catalogue's metaG CDS.
+- **Precision:** 19–33% of partial catalogue CDS do not align to any expressed truth transcript (complete: 7–21%).
+  Misassembled partial entries are mostly "different genomes" on Medium20 (12/15) and split on Complex32 (17
+  different genomes, 25 same-genome-distant): fragments joined across strains/repeats at contig ends.
+- **Quantification vs featureCounts (real data)** is lower for partial genes **at every length** (Rumen 500–1000 bp:
+  complete 0.969, one end 0.750, both ends 0.714; HumanGut similar), so length is not the whole story. It is not
+  multi-mapping either (featureCounts with MAPQ ≥ 10 changes ρ by < 0.02). It is **fragments straddling the contig
+  end**: the contigs are about as long as the library fragments, so many pairs have only one mate on the contig.
+  featureCounts counts those half-pairs; requiring both mates (`-B -C`) drops HumanGut's both-ends ρ from 0.685 to
+  0.480. salmon's effective length is only 15–45% of the entry length on partial genes (complete: 42–78%), and it
+  gives near-zero counts to 1,429 partial Rumen genes where featureCounts has ≥ 5 pairs (complete: 213 of 57k).
+  Neither method is right on such genes; on the sims, where truth is known, the catalogue with partial genes
+  correlates better with the true counts (see the O11 table).
+- Takeaway for O11: partial genes carry real signal (capture, true-count correlation) but are less precise and
+  their counts are less reliable. A length/contig-size filter for partial CDS is the obvious middle ground to test;
+  reporting could also expose start/stop presence per entry explicitly (e.g. gene-oriented columns), not only the
+  prodigal flag.
