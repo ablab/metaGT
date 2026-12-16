@@ -21,9 +21,11 @@ Re-implementation of metaGT v1.0.0 (the last v1 release; the paper's description
 - Strandedness support: rnaSPAdes `--ss`, sense-only CDS coverage, single-strand ORF calling, salmon library type.
 - Catalogue outputs: `catalogue.fna/.faa/.tsv` with provenance (label, contig, coverage, supporting transcripts,
   cluster members); extraction tables per transcript and per CDS; MultiQC table.
-- Experimental, off by default (open decision O11): `--min_partial_cds_len` never selects partial metagenome CDS
-  (running off a contig end) shorter than the cut-off; `--orf_short_partial` ORF-calls the transcript parts aligned to
-  them instead.
+- Short partial CDS filter (O11): partial metagenome CDS (running off a contig end) shorter than `--min_partial_cds_len`
+  (default 500 bp; 0 = off) are never selected, and with `--orf_short_partial` (default on) the transcript parts
+  aligned to them go to ORF calling instead. Such genes are fragments on short contigs; on the simulations the filter
+  keeps capture and Spearman at the unfiltered level and removes 8–19% of the unaligned entries and 22–30% of the
+  misassemblies (`.claude/docs/benchmark-v2.md`, "Minimum length for partial CDS").
 
 ### `Changed`
 

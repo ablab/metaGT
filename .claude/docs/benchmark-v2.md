@@ -252,5 +252,5 @@ Findings:
   complete-gene ρ is unchanged. The catalogue loses 9–19% of its entries, mostly short partial CDS whose transcript parts
   are not replaced (metaT ORF + edge-ORF entries grow by at most 7–11%, orf variant at 500 bp).
 - Candidate for O11: `--min_partial_cds_len 500 --orf_short_partial` (sim capture and Spearman at the default level,
-  #unaligned −8% / −19%, misassemblies −30% / −22%). Kept off by default until the O11 / threshold discussion; other
+  #unaligned −8% / −19%, misassemblies −30% / −22%). Adopted as the default (2026-12-16); other
   cut-offs (e.g. 1,000 bp) or a contig-length criterion are untested.

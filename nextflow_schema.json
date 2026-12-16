@@ -145,17 +145,18 @@
                 },
                 "min_partial_cds_len": {
                     "type": "integer",
-                    "default": 0,
+                    "default": 500,
                     "minimum": 0,
                     "fa_icon": "fas fa-ruler",
                     "description": "Never select partial metagenome CDS (running off a contig end) shorter than this (bp); 0 = off.",
-                    "help_text": "Partial genes on short contigs are gene fragments: they carry most misassemblies and their counts are less reliable. Complete CDS are not affected. Experimental (open decision O11)."
+                    "help_text": "Partial genes on short contigs are gene fragments: they carry most misassemblies and their counts are less reliable. Complete CDS are not affected. Default 500 from the v2 benchmark (O11): on the simulations it keeps capture and quantification at the level without the filter and removes 8-19% of the unaligned entries and 22-30% of the misassemblies."
                 },
                 "orf_short_partial": {
                     "type": "boolean",
+                    "default": true,
                     "fa_icon": "fas fa-flask",
                     "description": "Send transcript parts aligned to filtered short partial CDS to ORF calling, so the transcript represents the gene instead of the fragment.",
-                    "help_text": "Only has an effect with `--min_partial_cds_len`. Experimental (open decision O11)."
+                    "help_text": "Only has an effect with `--min_partial_cds_len`. Without it, these transcript parts are not represented in the catalogue and quantification on the simulations gets slightly worse. Use `--orf_short_partial false` to switch it off."
                 }
             }
         },
