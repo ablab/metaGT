@@ -4,12 +4,18 @@
 Takes a window of one replicon and produces:
   genome_window.fasta                   the window sequence (reference for truth/eval only)
   genes.gff3                            RefSeq gene/CDS features inside the window, coordinates shifted to the window
-  metaG_R1.fastq.gz, metaG_R2.fastq.gz  read pairs simulated from the replicon whose mates both map inside the window,
-                                        downsampled to --metag-cov
+  metaG_R1.fastq.gz, metaG_R2.fastq.gz  read pairs simulated from the replicon whose mates both map inside the window
+                                        and outside the --metag-holes, downsampled to --metag-cov. The holes make the
+                                        assembly fragmented on purpose: genes inside a hole are metaG-absent (ORF
+                                        calling), genes cut by a hole edge are partial CDS at contig ends (edge rule,
+                                        short partial CDS filter).
   metaT_S{1,2}_R{1,2}.fastq.gz          two disjoint metaT "samples": pairs simulated from transcripts (genes) lying
-                                        fully inside the window, each downsampled to --metat-pairs
+                                        fully inside the window, each downsampled to --metat-pairs. S2 keeps a pair
+                                        with probability w_t / skew, w_t log-uniform in [1/skew, skew] per transcript,
+                                        so S1 and S2 differ per gene (a sample swap or double counting is detectable).
   truth_transcripts.fasta               transcripts in the window with simulator TPM >= 1 (the capture truth set)
-  truth_counts.tsv                      per-transcript read-pair counts in S1 and S2, rebuilt from RSEM read names
+  truth_counts.tsv                      per-transcript read-pair counts in S1 and S2, rebuilt from RSEM read names,
+                                        and the S2 weight
   provenance.json                       inputs, parameters and file checksums
 Single-end tests use the R1 files only.
 
@@ -88,14 +94,18 @@ def main():
     ap.add_argument("--metat-dir", default=f"{SIM}/metaT/simualtion/Base7_2")
     ap.add_argument("--replicon", default="NC_021085.1", help="default: Cutibacterium acnes HL096PA1 chromosome")
     ap.add_argument("--start", type=int, default=0)
-    ap.add_argument("--end", type=int, default=400_000)
-    ap.add_argument("--metag-cov", type=float, default=30.0)
-    ap.add_argument("--metat-pairs", type=int, default=50_000, help="read pairs per metaT sample")
+    ap.add_argument("--end", type=int, default=200_000)
+    ap.add_argument("--metag-cov", type=float, default=20.0)
+    ap.add_argument("--metag-holes", default="12248-14248,120000-135000,172543-174000",
+                    help="comma-separated window intervals (0-based, half-open) without metaG reads; '' = none")
+    ap.add_argument("--metat-pairs", type=int, default=12_000, help="read pairs per metaT sample")
+    ap.add_argument("--s2-skew", type=float, default=4.0, help="max per-transcript fold change of S2 vs S1 (1 = none)")
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("-o", "--outdir", required=True)
     a = ap.parse_args()
     rnd = random.Random(a.seed)
+    holes = [tuple(int(x) for x in h.split("-")) for h in a.metag_holes.split(",") if h]
     os.makedirs(a.outdir, exist_ok=True)
     out = lambda n: os.path.join(a.outdir, n)
     refs = os.path.join(a.metag_dir, "refs")
@@ -137,12 +147,14 @@ def main():
         with open(sam, "w") as fo:
             subprocess.run(["minimap2", "-ax", "sr", "-t", str(a.threads), out("genome_window.fasta"), c1, c2],
                            stdout=fo, stderr=subprocess.DEVNULL, check=True)
-        mapped = Counter()
+        mapped, in_hole = Counter(), set()
         with pysam.AlignmentFile(sam, "r") as s:
             for r in s:
                 if not r.is_unmapped and not r.is_secondary and not r.is_supplementary:
                     mapped[r.query_name] += 1
-        inside = [q for q, n in mapped.items() if n == 2]
+                    if any(r.reference_start < he and r.reference_end > hs for hs, he in holes):
+                        in_hole.add(r.query_name)
+        inside = [q for q, n in mapped.items() if n == 2 and q not in in_hole]
         read_len = 126  # Simple7 metaG mean read length
         want = int(a.metag_cov * len(window) / (2 * read_len))
         keep = set(rnd.sample(sorted(inside), min(want, len(inside))))
@@ -151,9 +163,10 @@ def main():
             for x, y in zip(fastq_records(c1), fastq_records(c2)):
                 if read_base(x[0]) in keep:
                     o1.write("".join(x)); o2.write("".join(y)); n_g += 1
-    print("metaG: %d replicon pairs, %d inside window, kept %d (~%.0fx)" % (n_cand, len(inside), n_g, n_g * 2 * read_len / len(window)), file=sys.stderr)
+    print("metaG: %d replicon pairs, %d inside window outside holes %s, kept %d (~%.0fx)" % (
+        n_cand, len(inside), holes, n_g, n_g * 2 * read_len / len(window)), file=sys.stderr)
 
-    # 3. metaT: pairs from transcripts inside the window, split into two disjoint samples
+    # 3. metaT: pairs from transcripts inside the window, split into two disjoint samples (S2 skewed per transcript)
     rs = os.path.join(a.metat_dir, "rsem_data")
     order, tseq, cur = [], {}, None
     for line in open(os.path.join(rs, "RSEM.reference.transcripts.fa")):
@@ -176,15 +189,18 @@ def main():
             pairs.append(("".join(x), "".join(y), win_tx[sid]))
     rnd.shuffle(pairs)
     half = len(pairs) // 2
+    weight = {t: a.s2_skew ** rnd.uniform(-1, 1) for t in sorted(win_tx.values())}
+    s2 = [p for p in pairs[half:] if rnd.random() < weight[p[2]] / a.s2_skew]
     counts = {"S1": Counter(), "S2": Counter()}
-    for name, chunk in (("S1", pairs[:half][: a.metat_pairs]), ("S2", pairs[half:][: a.metat_pairs])):
+    for name, chunk in (("S1", pairs[:half][: a.metat_pairs]), ("S2", s2[: a.metat_pairs])):
         with gzip.open(out("metaT_%s_R1.fastq.gz" % name), "wt") as o1, gzip.open(out("metaT_%s_R2.fastq.gz" % name), "wt") as o2:
             for x, y, t in chunk:
                 o1.write(x); o2.write(y); counts[name][t] += 1
     with open(out("truth_counts.tsv"), "w") as f:
-        f.write("transcript_id\tlength\ttpm_input\tS1\tS2\n")
+        f.write("transcript_id\tlength\ttpm_input\tS1\tS2\ts2_weight\n")
         for t in sorted(win_tx.values()):
-            f.write("%s\t%d\t%.3f\t%d\t%d\n" % (t, len("".join(tseq[t])), tpm.get(t, 0.0), counts["S1"][t], counts["S2"][t]))
+            f.write("%s\t%d\t%.3f\t%d\t%d\t%.3f\n" % (t, len("".join(tseq[t])), tpm.get(t, 0.0), counts["S1"][t],
+                                                     counts["S2"][t], weight[t]))
     expressed = [t for t in sorted(win_tx.values()) if tpm.get(t, 0.0) >= 1.0]
     with open(out("truth_transcripts.fasta"), "w") as f:
         for t in expressed:

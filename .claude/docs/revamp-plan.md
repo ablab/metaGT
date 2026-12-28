@@ -55,8 +55,10 @@ D6 was superseded by the samplesheet design, D7 folded into 1d, D17 unused.
       ready GFF).
 - [x] Evaluation kit `tests/github/metagt_eval.py`: capture, misassembly, frame, quant (all + detected), realquant,
       truth-counts. Pending, built with v2: rnaQUAST, the YAML/`run_pipeline.py` runner.
-- [x] CI subset `tests/data/make_ci_subset.py` → `/abga/.../ci_subset/simple7_cacnes_400k` (23 MB). Pending: shrink to
-      ≤ 10 MB, add multi-sample structure (see Benchmarking), host it.
+- [x] CI subset `tests/data/make_ci_subset.py` → `assets/test/` in the repo (2026-12-29: 5.7 MB, 200 kb window, metaG holes so
+      every extraction path fires, S2 skewed per gene; `-profile test` via the shortcut flags). Still pending: a second
+      group from another replicon window (with the multi-sample nf-test variants, on the self-hosted runner).
+      `test_full`: Medium20 from Zenodo (`assets/samplesheet_full.csv`).
 
 ## Phase 1: metaGT v2.0.0 on the nf-core template
 

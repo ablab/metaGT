@@ -1,0 +1,60 @@
+{
+  "script": "tests/data/make_ci_subset.py",
+  "args": {
+    "metag_dir": "/abga/work/andreyp/data/meta/metaG/simulation/base7",
+    "metat_dir": "/abga/work/andreyp/data/meta/metaT/simualtion/Base7_2",
+    "replicon": "NC_021085.1",
+    "start": 0,
+    "end": 200000,
+    "metag_cov": 20.0,
+    "metag_holes": "12248-14248,120000-135000,172543-174000",
+    "metat_pairs": 12000,
+    "s2_skew": 4.0,
+    "seed": 2026,
+    "threads": 8,
+    "outdir": "assets/test"
+  },
+  "source": "metaGT paper simulation Simple7 (Zenodo 10.5281/zenodo.7152149)",
+  "files": {
+    "genes.gff3": {
+      "bytes": 94227,
+      "md5": "2b417898c9ccf35fad94c0cebb1b1526"
+    },
+    "genome_window.fasta": {
+      "bytes": 200030,
+      "md5": "1ca3d1d773fa4062c00fceb50d349dea"
+    },
+    "metaG_R1.fastq.gz": {
+      "bytes": 994347,
+      "md5": "0d02701c54f4d539d37d657ca5a155e6"
+    },
+    "metaG_R2.fastq.gz": {
+      "bytes": 1021515,
+      "md5": "38af9a5624c2f2c2f2426f1506a99f49"
+    },
+    "metaT_S1_R1.fastq.gz": {
+      "bytes": 1117679,
+      "md5": "0ae44f07ce254cff6b109537269a7022"
+    },
+    "metaT_S1_R2.fastq.gz": {
+      "bytes": 1117125,
+      "md5": "86887abadc961a8ea84be148828f49fa"
+    },
+    "metaT_S2_R1.fastq.gz": {
+      "bytes": 1113608,
+      "md5": "e6212bbbba7b108bcbbaafc6a06935bd"
+    },
+    "metaT_S2_R2.fastq.gz": {
+      "bytes": 1113812,
+      "md5": "c2db05032b5e0027f520912a2ab74ac2"
+    },
+    "truth_counts.tsv": {
+      "bytes": 7163,
+      "md5": "9e27c738cff8565c8edd7b408168fa8e"
+    },
+    "truth_transcripts.fasta": {
+      "bytes": 180581,
+      "md5": "77f6a3aae3133b23529ba453fe4c6170"
+    }
+  }
+}
