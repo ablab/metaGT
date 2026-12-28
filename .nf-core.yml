@@ -20,6 +20,7 @@ lint:
     - manifest.homePage
   multiqc_config:
     - report_comment
+  included_configs: false # no pipeline/metagt.config in nf-core/configs until the pipeline joins nf-core
   files_exist:
     - conf/igenomes.config
     - conf/igenomes_ignored.config
