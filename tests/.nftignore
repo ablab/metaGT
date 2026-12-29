@@ -14,3 +14,5 @@ assembly/*/*.spades.log
 quantification/*/*/aux_info/meta_info.json
 quantification/*/*/logs/salmon_quant.log
 multiqc/multiqc_data/multiqc_salmon.txt
+pipeline_info/samplesheet.generated.csv
+genes/*/*.{faa,gff}.gz

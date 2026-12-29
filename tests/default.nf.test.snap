@@ -3,10 +3,10 @@
         "content": [
             {
                 "CATALOGUE_FINALIZE": {
-                    "python": "3.9.23"
+                    "python": "3.9.5"
                 },
                 "CATALOGUE_PREPARE": {
-                    "python": "3.9.23"
+                    "python": "3.9.5"
                 },
                 "CAT_FASTQ_METAT": {
                     "cat": 9.5
@@ -18,7 +18,7 @@
                     "fastqc": "0.13.0"
                 },
                 "MERGE_COUNTS": {
-                    "python": "3.9.23"
+                    "python": "3.9.5"
                 },
                 "MINIMAP2_ALIGN": {
                     "minimap2": "2.30-r1287"
@@ -27,10 +27,10 @@
                     "mmseqs2": "20.ae60e"
                 },
                 "PREPARE_METAG": {
-                    "python": "3.9.23"
+                    "python": "3.9.5"
                 },
                 "PREPARE_METAT": {
-                    "python": "3.9.23"
+                    "python": "3.9.5"
                 },
                 "PYRODIGAL": {
                     "pyrodigal": "3.7.1"
@@ -213,8 +213,6 @@
                 "group1.edge.tsv:md5,f8c4576c301c517645ea691c76e19e18",
                 "group1.summary.tsv:md5,14396540a097aab97c1825efee64c24c",
                 "group1.transcripts.tsv:md5,07d5996942a8ca11f6aa3aaf58341413",
-                "group1.metagenome.faa.gz:md5,e3f1296dbba88cb5cf34000f3681a45e",
-                "group1.metagenome.gff.gz:md5,ca3c8a592e1f1384aa46d4afbba33e88",
                 "fastqc-status-check-heatmap.txt:md5,f15f4a97e220d15143b1e4794e1a232f",
                 "fastqc_per_base_n_content_plot.txt:md5,9944381663e0783e22097eca9bbff8be",
                 "fastqc_per_base_sequence_quality_plot.txt:md5,341988b8580f4e6a12345c09d9bce254",
@@ -228,7 +226,6 @@
                 "multiqc_general_stats.txt:md5,4b8ebad1322eaef2421d7081ec22d0db",
                 "multiqc_metagt_catalogue.txt:md5,f9e4d1d2fdf90cb006917dde6697da34",
                 "salmon_plot.txt:md5,ba4e61e8a6d210945b5d097410239c86",
-                "samplesheet.generated.csv:md5,bbf0b53baaaff0b1e3b4773d24fa0a63",
                 "group1.counts.tsv:md5,771bfa91c7872dd0470890da68695951",
                 "group1.quant_summary.tsv:md5,a73b44f87e867e9a1985220068a3fc57",
                 "group1.tpm.tsv:md5,311185873f34a3d35cf6f33be44410f3",
@@ -254,10 +251,10 @@
                 "quant.sf:md5,feb3fd82a7706541c2a5a4d9d1f28d4e"
             ]
         ],
-        "timestamp": "2026-12-29T01:18:12.478290509",
+        "timestamp": "2026-12-29T02:08:17.646673909",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.7"
+            "nextflow": "25.10.4"
         }
     }
 }
