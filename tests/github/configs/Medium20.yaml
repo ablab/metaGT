@@ -1,6 +1,6 @@
 # Medium20 simulation of the metaGT paper (20 genomes; Zenodo 10.5281/zenodo.7152149, lab copy on /abga).
 # Baselines: release defaults (--min_partial_cds_len 500 --orf_short_partial), benchmark arm p500orf on e1b6995
-# (.claude/docs/benchmark-v2.md). Performance baselines are added after the first runner run.
+# (.claude/docs/benchmark-v2.md). Performance: first runner run (2026-12-29, f08ae27), from scratch.
 name: Medium20
 dataset: Medium20
 samplesheet: Medium20.csv
@@ -34,3 +34,6 @@ baselines:
   rnaSPAdes: # the input assembly: separates assembler changes from metaGT changes
     capture:
       captured_95_pct: 50.44
+  performance: # whole run from scratch (trace); CPU time rises on a loaded host
+    cpu_hours: 8.12
+    max_peak_rss_gb: 11.2
