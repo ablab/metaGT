@@ -1,0 +1,98 @@
+name: Full-size tests (self-hosted)
+# Pipeline regression on the paper datasets, on the lab host (runner label `metagt`), after IsoQuant's dataset
+# workflows. One job per config in tests/github/configs (run_pipeline.py: run, score with evaluate_v2.py, compare with
+# the config's baselines). Results stay in /abga/work/andreyp/ci_metagt/output/<branch>/<test>/.
+#
+# Triggers:
+#   - weekly schedule: tests `dev`, skipped when dev had no commits outside docs in the last 7 days. GitHub runs
+#     scheduled (and manually dispatched) workflows only from the default branch, so this needs the file on `main`.
+#   - manual dispatch (Actions tab, also needs the file on `main`): pick the branch and the tests.
+#   - a push to `dev` whose head commit message contains [full-test].
+# No pull_request trigger: code from forks must never reach the self-hosted runner.
+
+on:
+  schedule:
+    - cron: "0 1 * * 6" # Saturdays 01:00 UTC
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: "Tests to run: comma-separated config names from tests/github/configs, or all"
+        default: all
+  push:
+    branches: [dev]
+
+concurrency:
+  group: full-tests
+  cancel-in-progress: false
+
+jobs:
+  select:
+    name: Select tests
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[full-test]')
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.pick.outputs.ref }}
+      branch: ${{ steps.pick.outputs.branch }}
+      tests: ${{ steps.pick.outputs.tests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'dev' || github.sha }}
+          fetch-depth: 0
+
+      - name: Pick the commit and the tests
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ github.event_name == 'schedule' && 'dev' || github.ref_name }}
+          TESTS: ${{ inputs.tests || 'all' }}
+        run: |
+          echo "ref=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = schedule ]; then
+            n=$(git log --oneline --since="7 days ago" -- . ':(exclude).claude' ':(exclude)docs' ':(exclude)*.md' | wc -l)
+            if [ "$n" -eq 0 ]; then
+              echo "No commits outside docs on $BRANCH in the last 7 days: skipping"
+              echo 'tests=[]' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "$n commits outside docs on $BRANCH in the last 7 days"
+          fi
+          if [ "$TESTS" = all ]; then
+            names=$(ls tests/github/configs/*.yaml | xargs -n1 basename | sed 's/\.yaml$//')
+          else
+            names=$(echo "$TESTS" | tr ',' ' ')
+          fi
+          for t in $names; do
+            [ -f "tests/github/configs/$t.yaml" ] || { echo "::error::No config tests/github/configs/$t.yaml"; exit 1; }
+          done
+          echo "tests=$(printf '%s\n' $names | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+          echo "Tests: $names"
+
+  test:
+    name: ${{ matrix.test }}
+    needs: select
+    if: needs.select.outputs.tests != '[]'
+    runs-on: [self-hosted, metagt]
+    timeout-minutes: 720
+    strategy:
+      fail-fast: false
+      max-parallel: 1 # one runner; also, two runs must not build the same conda env at once
+      matrix:
+        test: ${{ fromJSON(needs.select.outputs.tests) }}
+    env:
+      NXF_VER: 26.10.7
+      NXF_CONDA_CACHEDIR: /abga/work/andreyp/ci_metagt/conda_v2
+      TMPDIR: /abga/work/andreyp/ci_metagt/tmp
+      EVAL_PYTHON: /abga/work/andreyp/ci_metagt/envs/eval/bin/python
+      OUTPUT_BASE: /abga/work/andreyp/ci_metagt/output/${{ needs.select.outputs.branch }}
+      TEST: ${{ matrix.test }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.select.outputs.ref }}
+
+      - name: Run, score and check ${{ matrix.test }}
+        run: |
+          mkdir -p "$TMPDIR" "$OUTPUT_BASE"
+          "$EVAL_PYTHON" tests/github/run_pipeline.py "tests/github/configs/$TEST.yaml" -o "$OUTPUT_BASE"

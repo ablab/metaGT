@@ -1,0 +1,34 @@
+# HumanGut real data of the metaGT paper (HMP2: metagenome SRR5947833, metatranscriptome SRR5947907; lab copy on /abga).
+# No truth: completeness vs the predicted metagenome CDS, salmon vs minimap2 + featureCounts (evaluate_v2.py).
+# Baselines: release defaults (--min_partial_cds_len 500 --orf_short_partial), benchmark arm p500orf on e1b6995
+# (.claude/docs/benchmark-v2.md). Performance baselines are added after the first runner run.
+name: HumanGut
+dataset: HumanGut
+samplesheet: HumanGut.csv
+profile: conda
+check_output_files:
+  - catalogue/{group}/{group}.catalogue.fna
+  - catalogue/{group}/{group}.catalogue.tsv
+  - quantification/{group}/{group}.counts.tsv
+  - quantification/{group}/{group}.tpm.tsv
+  - multiqc/multiqc_report.html
+tolerance:
+  default: 0.01
+  performance: 0.25
+baselines:
+  catalogue:
+    entries: 36015
+    metaG_CDS: 6886
+    metaT_ORF: 28894
+    metaT_ORF_extends_metaG: 235
+  capture:
+    captured_95_pct: 8.01
+    unaligned: 23728
+  frame:
+    reverse_only_pct: 0
+  quant_vs_featurecounts:
+    spearman_vs_featurecounts: 0.9044
+    spearman_complete: 0.9337
+  rnaSPAdes: # the input assembly: separates assembler changes from metaGT changes
+    capture:
+      captured_95_pct: 4.19

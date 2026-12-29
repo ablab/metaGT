@@ -68,6 +68,12 @@ Unit tests: `/abga/work/andreyp/ci_metagt/envs/eval/bin/python -m pytest tests/p
 `/abga/work/andreyp/ci_metagt/v2_runs/code/<commit>` (bin/ scripts are staged at task start, so never point a long
 run at the working tree), scored with `tests/github/evaluate_v2.py`.
 
+Full-size regression tests (Medium20, Complex32, HumanGut): `.github/workflows/full_tests.yml` runs
+`tests/github/run_pipeline.py tests/github/configs/<test>.yaml -o /abga/work/andreyp/ci_metagt/output/<branch>` on the
+self-hosted runner `metagt` (`~/ci/metagt-runner`). It runs weekly on dev, skipped without non-doc commits; the
+schedule needs the file on `main`. Push to dev with `[full-test]` in the commit message to run it now. When results
+change on purpose, update the baselines in the same commit (`--skip-eval --update-baselines` on the finished run).
+
 ## Conventions for the revamp
 
 - Don't change scientific behaviour silently. Algorithmic changes (coverage rules, filters, gene

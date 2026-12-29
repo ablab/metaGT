@@ -35,6 +35,24 @@ Decided 2026-11-27: unit tests + pipeline regression testing in the style of Iso
   `metagt` (conda), mirroring IsoQuant's Short runs.
 
 ### Tier 3: pipeline regression (self-hosted, `/abga`, weekly cron + manual dispatch)
+
+**Implemented 2026-12-29 (reduced set):** three tests, Medium20, Complex32 and HumanGut:
+- Workflow: `.github/workflows/full_tests.yml`.
+- Launcher and configs: `tests/github/run_pipeline.py` and `tests/github/configs/<test>.{yaml,csv}`.
+- Runner: self-hosted `dx3-metagt` (label `metagt`, in `~/ci/metagt-runner`), 16 CPUs per test, one test at a time.
+- Baselines: the release defaults (benchmark arm p500orf on e1b6995).
+- Check: two-sided, ±1% by default, ±10% for misassemblies. Performance is reported, with baselines to be added
+  after the first runner run.
+- Triggers: a weekly schedule (Saturday 01:00 UTC) that tests `dev` and is skipped when dev had no commits outside
+  docs in the last 7 days; manual dispatch; and a push to `dev` with `[full-test]` in the head commit message. The
+  schedule and dispatch need the workflow file on the default branch (`main`).
+- Not done from the plan below:
+  - acceptance limits (D21);
+  - the data manifest;
+  - the other datasets;
+  - the variant runs (multi-sample, provided assembly, second group, stranded, single-end rejection).
+
+The rest of this section is the original plan.
 - `tests/github/run_pipeline.py <cfg.yaml> -o $OUTPUT_BASE/<branch>`: writes a samplesheet from the config, runs
   `nextflow run . -profile <cfg.profile> --input … --outdir …`, then runs the assessments listed in `run_type`,
   compares them with `baselines:` (±1% default, `tolerance` per config), and writes `new_baselines.yaml`.

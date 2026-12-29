@@ -1,0 +1,36 @@
+# Complex32 simulation of the metaGT paper (32 genomes incl. related strains; lab copy on /abga, Complex35 folder).
+# Baselines: release defaults (--min_partial_cds_len 500 --orf_short_partial), benchmark arm p500orf on e1b6995
+# (.claude/docs/benchmark-v2.md). Performance baselines are added after the first runner run.
+name: Complex32
+dataset: Complex32
+samplesheet: Complex32.csv
+profile: conda
+check_output_files:
+  - catalogue/{group}/{group}.catalogue.fna
+  - catalogue/{group}/{group}.catalogue.tsv
+  - quantification/{group}/{group}.counts.tsv
+  - quantification/{group}/{group}.tpm.tsv
+  - multiqc/multiqc_report.html
+tolerance:
+  default: 0.01
+  misassembly: 0.1 # small counts
+  performance: 0.25
+baselines:
+  catalogue:
+    entries: 78867
+    metaG_CDS: 66597
+    metaT_ORF: 10714
+    metaT_ORF_extends_metaG: 1556
+  capture:
+    captured_95_pct: 63.88
+    unaligned: 7323
+  misassembly:
+    misassembled: 62
+  frame:
+    reverse_only_pct: 0
+  quant:
+    spearman: 0.6756
+    spearman_detected: 0.8821
+  rnaSPAdes: # the input assembly: separates assembler changes from metaGT changes
+    capture:
+      captured_95_pct: 50.06
