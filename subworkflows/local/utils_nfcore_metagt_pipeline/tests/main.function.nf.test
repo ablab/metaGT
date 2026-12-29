@@ -110,7 +110,7 @@ nextflow_function {
         then {
             assertAll(
                 { assert function.failed },
-                { assert function.stdout.any { line -> line.contains("Group 'g1': needs metatranscriptome reads") } },
+                { assert (function.stdout + function.stderr).any { line -> line.contains("Group 'g1': needs metatranscriptome reads") } },
             )
         }
     }
@@ -128,7 +128,7 @@ nextflow_function {
         then {
             assertAll(
                 { assert function.failed },
-                { assert function.stdout.any { line -> line.contains("needs at least one metagenome row") } },
+                { assert (function.stdout + function.stderr).any { line -> line.contains("needs at least one metagenome row") } },
             )
         }
     }
@@ -148,7 +148,7 @@ nextflow_function {
             }
         }
         then {
-            def out = function.stdout.join('\n')
+            def out = (function.stdout + function.stderr).join('\n')
             assertAll(
                 { assert function.failed },
                 { assert out.contains("a row has either reads or an assembly") },
@@ -174,7 +174,7 @@ nextflow_function {
         then {
             assertAll(
                 { assert function.failed },
-                { assert function.stdout.any { line -> line.contains("either every metagenome assembly has a 'gff' or none does") } },
+                { assert (function.stdout + function.stderr).any { line -> line.contains("either every metagenome assembly has a 'gff' or none does") } },
             )
         }
     }
@@ -194,7 +194,7 @@ nextflow_function {
         then {
             assertAll(
                 { assert function.failed },
-                { assert function.stdout.any { line -> line.contains("Sample 'T1' (group 'g1'): its read rows disagree on strandedness") } },
+                { assert (function.stdout + function.stderr).any { line -> line.contains("Sample 'T1' (group 'g1'): its read rows disagree on strandedness") } },
             )
         }
     }
