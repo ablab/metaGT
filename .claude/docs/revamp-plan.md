@@ -205,6 +205,11 @@ Each rule is backed by a synthetic case in the unit tests.
 - [x] CITATIONS.md + `assets/methods_description_template.yml`: every tool (SPAdes, pyrodigal, minimap2, samtools,
       TransDecoder/pyrodigal, MMseqs2, salmon, fastp, FastQC, MultiQC) and the Zenodo simulation dataset.
 - [ ] CHANGELOG with the benchmark table vs v1 and the paper; tag v2.0.0; GitHub release; Zenodo DOI.
+- [x] Hosted CI on the draft release PR #8 (dev → main, 2026-12-29): nf-test passes with docker, singularity and conda
+      on Nextflow 25.10.4 and 26.12.0-edge; download test passes; release lint fails only on `2.0.0dev` (bump at
+      release). Notes: multithreaded pyrodigal numbers sequences in completion order (`seqnum`/FAA `ID=` vary, gene
+      calls identical), so its raw faa/gff are out of the snapshot; helper modules pin python 3.9.5 to match their
+      container.
 - [ ] Reply to and close issues #3, #5, #6, #7.
 
 ### Benchmarking v2 (D21)
@@ -241,7 +246,7 @@ Developed under `ablab/metaGT` to nf-core standards; transferred to the nf-core 
 - [ ] Use **nf-core/modules** wherever they exist (spades, pyrodigal, salmon, minimap2, samtools, fastp, fastqc,
       multiqc, cat/fastq, transdecoder). Contribute generic new ones upstream (`mmseqs/easylinclust`). Keep metaGT-specific
       logic as local modules with Seqera containers (D2).
-- [ ] Test data: one home until acceptance, `ablab/metagt-test-data` (or release assets), ≤ 10 MB; then
+- [x] Test data: in the repo, `assets/test/` (5.7 MB, decided 2026-12-29); on transfer possibly
       nf-core/test-datasets (branch `metagt`). `test_full` runs on the `metagt` runner before transfer (Zenodo blocks
       automated downloads), then ask nf-core for an S3 copy.
 - [ ] Docs in nf-core format: `docs/usage.md`, `docs/output.md`, schema-driven parameter docs, MultiQC report.
