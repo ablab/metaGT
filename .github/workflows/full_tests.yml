@@ -81,6 +81,7 @@ jobs:
       matrix:
         test: ${{ fromJSON(needs.select.outputs.tests) }}
     env:
+      BIN_PATH: /abga/work/andreyp/ci_metagt/bin # nextflow launcher (the runner's PATH has no ~/bin)
       NXF_VER: 26.10.7
       NXF_CONDA_CACHEDIR: /abga/work/andreyp/ci_metagt/conda_v2
       TMPDIR: /abga/work/andreyp/ci_metagt/tmp
@@ -94,5 +95,6 @@ jobs:
 
       - name: Run, score and check ${{ matrix.test }}
         run: |
+          export PATH="$BIN_PATH:$PATH"
           mkdir -p "$TMPDIR" "$OUTPUT_BASE"
           "$EVAL_PYTHON" tests/github/run_pipeline.py "tests/github/configs/$TEST.yaml" -o "$OUTPUT_BASE"
