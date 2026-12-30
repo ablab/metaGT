@@ -37,7 +37,7 @@ D6 was superseded by the samplesheet design, D7 folded into 1d, D17 unused.
 1. **Measure before and after.** Every algorithmic choice is backed by a benchmark number. Regression thresholds come
    after the first complete v2 benchmark (D21).
 2. **Know which code the paper describes.** The paper text matches the code of **2022-09-26** (`b786a2d`/`c6ac01a`):
-   threshold 0.5 and TransDecoder on unaligned transcripts only. That state is tagged `paper-2022` (local tag).
+   threshold 0.5 and TransDecoder on unaligned transcripts only. That state is tagged `paper-2022`.
    v1.0.0 (`70395bb`, branch `legacy-v1`) is the last v1 release. It differs in threshold (0.25) and ORF rule
    ("unused" transcripts), as described in bugs.md §H.
 3. **One source of truth.** Params in config + schema (nf-schema), versions in `manifest.version` + CHANGELOG,
@@ -48,7 +48,7 @@ D6 was superseded by the samplesheet design, D7 folded into 1d, D17 unused.
 
 ## Phase 0: freeze, baseline, test data — done (2026-11-28)
 
-- [x] Tag `v1.0.0` (`70395bb`) and branch `legacy-v1`; tag `paper-2022` (`c6ac01a`).
+- [x] Tag `v1.0.0` (`70395bb`) and branch `legacy-v1`; tag `paper-2022` (`c6ac01a`). Pushed to GitHub on 2026-12-30, with the `TEMPLATE` branch.
 - [x] Real data from SRA/ENA: HumanGut and Rumen (Mock16 downloaded too, now dropped, D12).
 - [x] **v1 baselines** on Simple7/Medium20/Complex32, HumanGut and Rumen at t=0.25 and t=0.5, compared with paper
       Table 2: [baseline-v1.md](baseline-v1.md). Rumen needed output-neutral workarounds (C1 IDs, P1 perf patch, P4
