@@ -254,3 +254,49 @@ Findings:
 - Candidate for O11: `--min_partial_cds_len 500 --orf_short_partial` (sim capture and Spearman at the default level,
   #unaligned −8% / −19%, misassemblies −30% / −22%). Adopted as the default (2026-12-16); other
   cut-offs (e.g. 1,000 bp) or a contig-length criterion are untested.
+
+## Experiment O4: minimap2 preset for transcripts → contigs
+
+Code `e1b6995` with the release defaults (arm p500orf = baseline), all arms resumed from the benchmark assemblies and
+gene calls, so only MINIMAP2_ALIGN (or, for the filter arm, EXTRACT) and later steps rerun. Runs:
+`/abga/work/andreyp/ci_metagt/v2_runs/exp/{p500orf,mm_asm5,mm_asm10,mm_asm20,mm_asm20s40,mm_asm10s40,mm_id95}_e1b6995`
+(arm configs `exp/mm_*.config`). `-Y --MD` (reporting only) in every arm.
+
+Why the preset matters in v2: the alignment blocks are the CDS coverage (a CDS is selected at ≥ 50%), and transcript
+parts that align to the metagenome but are not inside a selected CDS are not ORF-called. v1's default preset (noisy
+long reads: match 2, mismatch 4, gap 4+2k / 24+1k, min DP score 80 = 40 matched bases) aligns transcripts end to end to
+related-strain or homologous contigs. The `asm` presets score for assembly-vs-assembly divergence (asm5/10/20: ~0.1 /
+1 / 5%), match 1 and min DP score 200, i.e. ~200 matched bases.
+
+| Arm                     | Complex32 capture95 / misasm / ρ all / ρ det / counts on truth | Medium20 capture95 / misasm / ρ all | HumanGut metaG CDS / ORF / salmon mapped | Rumen metaG CDS / ORF / salmon mapped |
+| ----------------------- | -------------------------------------------------------------- | ----------------------------------- | ---------------------------------------- | ------------------------------------- |
+| default (v1 preset)     | 63.88 / 62 / 0.676 / 0.882 / 96.5%                             | 63.67 / 19 / 0.925                  | 6,886 / 28,894 / 24.1%                   | 66,179 / 54,997 / 34.9%               |
+| `asm5`                  | 63.23 / 59 / 0.690 / 0.886 / 95.9%                             |                                     | 3,192 / 35,827 / 22.6%                   | 61,821 / 65,861 / 35.6%               |
+| `asm10`                 | 63.49 / 58 / 0.686 / 0.884 / 96.1%                             |                                     | 3,427 / 35,684 / 23.0%                   | 62,597 / 64,668 / 35.6%               |
+| `asm20`                 | 63.48 / 59 / 0.681 / 0.882 / 96.1%                             |                                     | 3,577 / 35,389 / 23.0%                   | 63,185 / 62,427 / 35.4%               |
+| `asm20 -s 40`           | 63.98 / 59 / 0.683 / 0.883 / 96.3%                             |                                     | 5,651 / 29,767 / 23.8%                   | 65,690 / 58,650 / 35.5%               |
+| **`asm10 -s 40`**       | 64.05 / 58 / 0.687 / 0.884 / 96.3%                             | 63.65 / 18 / 0.926                  | 5,256 / 30,335 / 23.8%                   | 65,359 / 61,148 / 35.7%               |
+| default + identity 0.95 | **64.58 / 49 / 0.699 / 0.888 / 97.2%**                         |                                     | 1,656 / 35,630 / 21.9%                   | 63,090 / 64,968 / 35.7%               |
+
+Simple7 (`asm10 -s 40` vs default): identical within 0.01 pt (capture 79.24 / 79.25, ρ 0.966, 1 misassembly).
+On real data completeness and ρ vs featureCounts are measured against the metagenome CDS themselves, so they reward
+selecting homologous CDS by construction; the salmon mapping rate is the only neutral signal (and grows with catalogue
+size).
+
+Findings:
+
+- **The default preset selects homologs on real data.** Selected CDS by the identity of their best supporting
+  alignment: HumanGut 43.6% below 90% (3,101 of 7,115), Rumen 1.3%, Complex32 3.3%. Counting mismatches only (indels
+  ignored), 2,051 of the 3,101 HumanGut CDS are still below 90%: divergent homologs, not indel-bridged copies. They
+  hold 8.4% of HumanGut's salmon reads (the indel-only ones 4.6%).
+- **Plain `asm` presets lose short alignments.** They drop the CDS that reach 50% only through short transcripts:
+  `asm20` loses 1,178 (HumanGut) / 2,550 (Rumen) selected CDS whose support is ≥ 99% identity, most with a best
+  alignment under 200 bp. `-s 40` (40 matched bases, as in the default) brings this to 353–486 on HumanGut, and the CDS
+  lost are then mostly those with < 90% support (889 of 1,346 for `asm20 -s 40`). HumanGut alignments below 90%
+  identity: 38.5% (default) → 22.0% (`asm20 -s 40`) → 18.2% (`asm10 -s 40`).
+- **The identity filter (0.95) is the best arm on the simulation but too blunt on HumanGut**: it counts indels, and a
+  CDS often reaches 50% partly through low-identity alignments, so it keeps only 1,647 of the 3,280 HumanGut CDS whose
+  best support is ≥ 95% and none of the indel-only ones (−2.2 pt salmon mapping).
+- **Decision (2026-12-30): `-x asm10 -s 40`.** Complex32 better on every truth metric (capture +0.2 pt, misassemblies
+  62 → 58, ρ +0.011), Medium20 and Simple7 unchanged, Rumen mapping +0.8 pt, HumanGut −0.3 pt. Untested: a
+  mismatch-only identity filter, alone or on top of `asm10 -s 40` (v2.x).

@@ -205,14 +205,14 @@
                 "group1.metatranscriptome.transcripts.fa.gz:md5,3cc27ade5addd1806069b23852ebaa97",
                 "group1.catalogue.faa:md5,0b143d484eb74f54531a859f89bd0eab",
                 "group1.catalogue.fna:md5,0d8a1861279a47a0e5ea13f1fd93f761",
-                "group1.catalogue.tsv:md5,73138f240da03a6e58c492bb4962b206",
+                "group1.catalogue.tsv:md5,68e37e0dfa82cfce220b3eb0b88ad1c6",
                 "group1.catalogue_summary.tsv:md5,33ce19d3e01f5b0349c7fb40371d15e0",
                 "group1.members.tsv:md5,32ad7e1df39a58b800810eb55d7c9e73",
                 "group1.tx2gene.tsv:md5,8194a3e7542d0b5dd830692293fec2ca",
-                "group1.cds.tsv:md5,d749423ae9c91aed99abc4b540ba0df9",
+                "group1.cds.tsv:md5,10cfd96eb88f12eb273dfd2e8faa57be",
                 "group1.edge.tsv:md5,f8c4576c301c517645ea691c76e19e18",
-                "group1.summary.tsv:md5,14396540a097aab97c1825efee64c24c",
-                "group1.transcripts.tsv:md5,07d5996942a8ca11f6aa3aaf58341413",
+                "group1.summary.tsv:md5,50686235ea4e0d00e9452c365464a387",
+                "group1.transcripts.tsv:md5,e0a050697104127d8c1dd66a5f309005",
                 "fastqc-status-check-heatmap.txt:md5,f15f4a97e220d15143b1e4794e1a232f",
                 "fastqc_per_base_n_content_plot.txt:md5,9944381663e0783e22097eca9bbff8be",
                 "fastqc_per_base_sequence_quality_plot.txt:md5,341988b8580f4e6a12345c09d9bce254",
@@ -251,10 +251,10 @@
                 "quant.sf:md5,feb3fd82a7706541c2a5a4d9d1f28d4e"
             ]
         ],
-        "timestamp": "2026-12-29T02:08:17.646673909",
+        "timestamp": "2026-12-30T19:31:23.255967886",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "25.10.4"
+            "nextflow": "26.10.7"
         }
     }
 }

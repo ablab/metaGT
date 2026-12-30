@@ -47,6 +47,14 @@ Algorithmic changes against v1.0.0, each with its reason (see `.claude/docs/bugs
   LongOrfs only (C5). Start refinement is off: its start-codon PWM is trained on the longest ORFs, which in
   metagenome-absent segments are mostly 5'-partial, and with too few complete starts TransDecoder 5.7.1 crashes ("pwm
   length = 0"; seen on a Complex32 run).
+- **Transcript alignment:** minimap2 `-x asm10 -s 40` instead of the default preset (noisy long reads) used by v1
+  (O4). With the default scoring, transcripts of related strains or homologous genes aligned end to end to a contig
+  (HumanGut: 38% of the alignments below 90% identity), so the contig's CDS replaced the transcript's own gene, and
+  the aligned transcript part was not ORF-called. `asm10` (scoring for ~1% divergence) breaks such alignments;
+  `-s 40` keeps the default's 40 bp minimum match, which the `asm` presets raise to ~200 bp (that lost the CDS
+  supported only by short transcripts). Complex32: capture 63.88 → 64.05%, misassemblies 62 → 58, Spearman 0.676 →
+  0.687; salmon mapping rate Rumen 34.9 → 35.7%, HumanGut 24.1 → 23.8% (`.claude/docs/benchmark-v2.md`,
+  "Experiment O4").
 - **Contig edges:** a transcript ORF that contains a metagenome gene truncated at a contig end, and is longer,
   replaces it.
 - **Cluster representatives:** a metagenome CDS whenever the cluster contains one (v1: MMseqs2's choice).

@@ -1,5 +1,6 @@
 # Medium20 simulation of the metaGT paper (20 genomes; Zenodo 10.5281/zenodo.7152149, lab copy on /abga).
-# Baselines: release defaults (--min_partial_cds_len 500 --orf_short_partial), benchmark arm p500orf on e1b6995
+# Baselines: release defaults (--min_partial_cds_len 500 --orf_short_partial, minimap2 -x asm10 -s 40), benchmark arm
+# mm_asm10s40 on e1b6995
 # (.claude/docs/benchmark-v2.md). Performance: first runner run (2026-12-29, f08ae27), from scratch.
 name: Medium20
 dataset: Medium20
@@ -17,20 +18,20 @@ tolerance:
   performance: 0.25
 baselines:
   catalogue:
-    entries: 47582
-    metaG_CDS: 43561
-    metaT_ORF: 3238
-    metaT_ORF_extends_metaG: 783
+    entries: 47574
+    metaG_CDS: 43332
+    metaT_ORF: 3479
+    metaT_ORF_extends_metaG: 763
   capture:
-    captured_95_pct: 63.67
-    unaligned: 10617
+    captured_95_pct: 63.65
+    unaligned: 10615
   misassembly:
-    misassembled: 19
+    misassembled: 18
   frame:
     reverse_only_pct: 0
   quant:
-    spearman: 0.9246
-    spearman_detected: 0.9897
+    spearman: 0.9259
+    spearman_detected: 0.9896
   rnaSPAdes: # the input assembly: separates assembler changes from metaGT changes
     capture:
       captured_95_pct: 50.44
