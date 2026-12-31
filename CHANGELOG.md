@@ -71,6 +71,66 @@ Algorithmic changes against v1.0.0, each with its reason (see `.claude/docs/bugs
 - **Quantification:** salmon (selective alignment, `--softclipOverhangs`) instead of kallisto (D11).
 - **Assemblers:** SPAdes 4.3.0 (v1: 3.15.0, which no longer runs on Python ≥ 3.10).
 
+### `Benchmark`
+
+v2.0.0 against v1.0.0 as released (its effective coverage threshold is 0.25, H1; run with the tool versions it needs to
+run at all) and the paper's MetaGT output, on the paper's datasets, one metagenome and one metatranscriptome sample
+each. Details and the runs behind every number: `.claude/docs/baseline-v1.md` and `.claude/docs/benchmark-v2.md`.
+
+Simulations, scored against the truth with the paper's protocol (`tests/github/evaluate_v2.py`). Captured = truth
+transcripts (TPM ≥ 1) covered ≥ 95% by one alignment, as in the paper's Table 2 (its MetaGT rows are reproduced
+exactly from the paper-era outputs). Unaligned = entries that match no truth transcript. Misassemblies use our
+genomic definition, not the paper's. Antisense = entries that translate cleanly only on the reverse strand (C13).
+ρ = Spearman of estimated vs true read counts over all truth transcripts (v1 kallisto, v2 salmon).
+
+| Dataset   | Run                 | Entries | Unaligned | Captured 95% | Misassemblies | Antisense | ρ vs truth |
+| --------- | ------------------- | ------- | --------- | ------------ | ------------- | --------- | ---------- |
+| Simple7   | rnaSPAdes 4.3 alone | 16,140  | 1,674     | 75.8         | 8             | –         | –          |
+| Simple7   | paper               | 15,511  | 1,628     | 79.0         | –             | 39.1%     | –          |
+| Simple7   | v1.0.0              | 15,772  | 1,676     | 79.8         | 0             | 38.8%     | 0.965      |
+| Simple7   | **v2.0.0**          | 15,562  | 1,647     | 79.2         | 1             | 0%        | 0.966      |
+| Medium20  | rnaSPAdes 4.3 alone | 51,739  | 11,365    | 50.4         | 3             | –         | –          |
+| Medium20  | paper               | 45,620  | 9,999     | 59.4         | –             | 37.4%     | –          |
+| Medium20  | v1.0.0              | 50,349  | 11,293    | 63.1         | 19            | 35.8%     | 0.851      |
+| Medium20  | **v2.0.0**          | 47,574  | 10,615    | 63.7         | 18            | 0%        | 0.926      |
+| Complex32 | rnaSPAdes 4.3 alone | 90,876  | 8,658     | 50.1         | 28            | –         | –          |
+| Complex32 | paper               | 72,148  | 5,950     | 58.7         | –             | 37.9%     | –          |
+| Complex32 | v1.0.0              | 84,838  | 8,615     | 63.0         | 44            | 35.2%     | 0.589      |
+| Complex32 | **v2.0.0**          | 79,713  | 7,410     | 64.1         | 58            | 0%        | 0.687      |
+
+- Capture is at or above v1 and the paper on every simulation, with fewer entries and fewer unaligned entries than
+  v1 (Complex32: −5.1k entries, −1.2k unaligned). The paper-era output is still smaller on Medium20 and Complex32.
+- No antisense entries (v1 and the paper: 35–39% of the catalogue).
+- Quantification: ρ 0.926 vs 0.851 on Medium20 and 0.687 vs 0.589 on Complex32; unchanged on Simple7.
+- Misassemblies on Complex32 rise from 44 to 58 (rnaSPAdes alone: 28). Almost all are metagenome CDS, so they come
+  from the metaSPAdes 4.3 assembly (v1: 3.15.0) or gene calls across its chimeric joins; metagenome assembly options
+  are listed for v2.x (O8).
+
+Real data has no truth. ρ compares the salmon counts (v1: kallisto) of the catalogue's metagenome CDS with metaT
+reads mapped to the metagenome assembly by minimap2 and counted by featureCounts, as in the paper (Rumen, there
+"SnailGut": ρ > 0.98). v1's CDS are Prokka's closed-end genes, so its ρ compares with v2's "complete" column; v2 also
+keeps partial genes running off contig ends. HumanGut's library is reverse-stranded: v2 detects it (`auto`) and
+counts stranded, v1 counted unstranded.
+
+| Dataset  | Run        | Entries | metaG CDS / ORFs | Antisense | ρ vs featureCounts (all / complete CDS) | CPU-hours           |
+| -------- | ---------- | ------- | ---------------- | --------- | --------------------------------------- | ------------------- |
+| HumanGut | v1.0.0     | 77,353  | 13,282 / 64,071  | 6.3%      | – / 0.952                               | 6.7                 |
+| HumanGut | **v2.0.0** | 30,868  | 4,971 / 25,897   | 0%        | 0.888 / 0.927                           | 2.2                 |
+| Rumen    | v1.0.0 †   | 179,666 | 96,760 / 82,906  | 20.7%     | – / 0.984                               | 15.5 without Prokka |
+| Rumen    | **v2.0.0** | 128,814 | 65,359 / 63,455  | 0%        | 0.958 / 0.978                           | 14.2                |
+
+† v1 cannot process Rumen as shipped: Prokka fails on long metaSPAdes contig IDs (C1), and the CDS coverage step
+would take an estimated 1–2 weeks (P1). It ran with both worked around.
+
+- The catalogue is 60% (HumanGut) and 28% (Rumen) smaller: only transcript sequence absent from the metagenome is
+  ORF-called (H3), the coverage threshold is 0.5 instead of 0.25, and the `asm10` alignment no longer lets contigs
+  of related strains claim transcripts.
+- ρ on complete genes stays close to v1 (Rumen 0.978 vs 0.984; HumanGut 0.927 vs 0.952, where v1 counted a stranded
+  library unstranded). Partial genes, which v1's Prokka did not call, agree less (ρ 0.76–0.78) and pull the overall ρ
+  down.
+- Cost on the simulations (CPU-hours, assemblies included; peak memory): v2 4.9 / 6.6 / 6.8 h and 13.1 / 11.3 / 11.2
+  GB, v1 5.2 / 8.7 / more than 14 h and 16.6 / 15.1 / 16.4 GB (Simple7 / Medium20 / Complex32).
+
 ### `Removed`
 
 - Single-end input (metaSPAdes accepts one paired-end library; v2.0 follows that restriction).

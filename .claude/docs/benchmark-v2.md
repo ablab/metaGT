@@ -8,6 +8,21 @@ capture = truth (TPM ≥ 1) covered ≥ 95% by one alignment, map-pb; misassembl
 
 Per D21 these are a first comparison, not gates: thresholds are set with the maintainer later.
 
+## v2.0.0 release numbers (CHANGELOG `Benchmark` table)
+
+The tables below are the first v2 runs (code `6726078`/`d98fad5`); the release defaults changed since (O11 partial-CDS
+filter, O4 `asm10 -s 40`, strandedness detection). The CHANGELOG table uses runs with the release defaults:
+
+- Medium20, Complex32, HumanGut (`auto` → reverse): full-size test runs from scratch on `e7f65c7` (2026-12-31),
+  `/abga/work/andreyp/ci_metagt/output/dev/{Medium20,Complex32,HumanGut_stranded}/eval.json`; identical to the
+  baselines in `tests/github/configs/`.
+- Simple7, Rumen: arm `mm_asm10s40_e1b6995` (`exp/mm_asm10s40_e1b6995/<dataset>/eval.json`), resumed from the benchmark
+  assemblies and gene calls (the pipeline is deterministic, so this equals a run from scratch). Rumen is unstranded
+  (salmon IU, strand bias 0.50), so detection gives the same results.
+- CPU-hours: medians of the full-size test runs (Medium20, Complex32, HumanGut_stranded); Simple7 and Rumen from the
+  first benchmark runs above (assemblies dominate and are unchanged).
+- v1.0.0 = `baseline-v1.md` rows "v1 t=0.25" (v1 as released); paper = its "paper MetaGT" rows.
+
 ## Simulated datasets
 
 | Dataset   | Run              | # seqs | # unaligned | Captured 95% | Misasm | Reverse-only | Spearman all / detected | metaG CDS / ORF / edge-ORF |
