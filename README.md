@@ -19,13 +19,14 @@ sequences: partial, fragmented and over-extended transcripts all yield the prope
 counterpart contribute open reading frames instead. The resulting non-redundant gene catalogue is quantified for
 every metatranscriptome sample.
 
-> [!WARNING]
-> **v2 is under development** on the `dev` branch: a re-implementation on the nf-core template, with a fixed
-> algorithm, samplesheet input, co-assembly and a count matrix. Until it is released, use **v1.0.0** (tag `v1.0.0`,
-> branch `legacy-v1`), the last v1 release. It differs from the paper's description in the coverage threshold
-> (0.25 vs 0.5) and in which transcripts get ORF calling. v1 needs Nextflow ≤ 25.04 and TransDecoder ≤ 5.5.0.
+> [!NOTE]
+> **v2.0.0** is a re-implementation of metaGT on the nf-core template, with a fixed algorithm, samplesheet input,
+> co-assembly and a count matrix. The [CHANGELOG](CHANGELOG.md) lists every change, with a benchmark against v1 and
+> the paper. v1 stays available as **v1.0.0** (tag `v1.0.0`, branch `legacy-v1`; needs Nextflow ≤ 25.04 and
+> TransDecoder ≤ 5.5.0). It differs from the paper's description in the coverage threshold (0.25 vs 0.5) and in which
+> transcripts get ORF calling, and stores minus-strand CDS antisense; see [docs/migration.md](docs/migration.md).
 
-Planned v2 steps:
+Pipeline steps:
 
 1. Read QC ([`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))
 2. Metagenome (co-)assembly ([`metaSPAdes`](https://github.com/ablab/spades)) and metatranscriptome (co-)assembly

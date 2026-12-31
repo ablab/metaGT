@@ -212,10 +212,13 @@ Each rule is backed by a synthetic case in the unit tests.
 
 - [x] CITATIONS.md + `assets/methods_description_template.yml`: every tool (SPAdes, pyrodigal, minimap2, samtools,
       TransDecoder/pyrodigal, MMseqs2, salmon, fastp, FastQC, MultiQC) and the Zenodo simulation dataset.
-- [ ] CHANGELOG with the benchmark table vs v1 and the paper; tag v2.0.0; GitHub release; Zenodo DOI.
+- [x] CHANGELOG with the benchmark table vs v1 and the paper (2026-12-31); version bumped to 2.0.0 with
+      `nf-core pipelines bump-version` (README note updated, nf-test snapshots carry `v2.0.0`).
+- [ ] Release date in the CHANGELOG heading; merge into `main`; tag (nf-core's MultiQC link expects `2.0.0`, no
+      `v`); GitHub release with the v1 advisory; Zenodo DOI (README badge still `zenodo.XXXXXXX`).
 - [x] Hosted CI on the draft release PR #8 (dev → main, 2026-12-29): nf-test passes with docker, singularity and conda
-      on Nextflow 25.10.4 and 26.12.0-edge; download test passes; release lint fails only on `2.0.0dev` (bump at
-      release). Notes: multithreaded pyrodigal numbers sequences in completion order (`seqnum`/FAA `ID=` vary, gene
+      on Nextflow 25.10.4 and 26.12.0-edge; download test passes; release lint failed only on `2.0.0dev` (fixed by
+      the bump to 2.0.0). Notes: multithreaded pyrodigal numbers sequences in completion order (`seqnum`/FAA `ID=` vary, gene
       calls identical), so its raw faa/gff are out of the snapshot; helper modules pin python 3.9.5 to match their
       container.
 - [ ] Reply to and close issues #3, #5, #6, #7.

@@ -36,7 +36,7 @@
                     "salmon": "2.11.0"
                 },
                 "Workflow": {
-                    "ablab/metagt": "v2.0.0dev"
+                    "ablab/metagt": "v2.0.0"
                 }
             },
             [

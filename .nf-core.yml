@@ -35,10 +35,9 @@ lint:
 template:
   org: ablab
   name: metagt
-  description: Improve a metatranscriptome assembly with a matched metagenome and
-    quantify gene expression
+  description: Improve a metatranscriptome assembly with a matched metagenome and quantify gene expression
   author: Daria Shafranskaya, Andrey Prjibelski
-  version: 2.0.0dev
+  version: 2.0.0
   force: true
   outdir: .
   skip_features:

@@ -60,7 +60,7 @@
                     "transdecoder": "5.7.1"
                 },
                 "Workflow": {
-                    "ablab/metagt": "v2.0.0dev"
+                    "ablab/metagt": "v2.0.0"
                 }
             },
             [
