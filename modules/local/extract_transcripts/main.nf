@@ -39,6 +39,7 @@ process EXTRACT_TRANSCRIPTS {
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${prefix}.cds.fna ${prefix}.cds.tsv ${prefix}.orf_input.fa ${prefix}.transcripts.tsv ${prefix}.edge.tsv ${prefix}.summary.tsv
+    touch ${prefix}.cds.fna ${prefix}.cds.tsv ${prefix}.transcripts.tsv ${prefix}.edge.tsv ${prefix}.summary.tsv
+    printf '>stub\nATG\n' > ${prefix}.orf_input.fa  # non-empty, so a stub run reaches ORF calling
     """
 }

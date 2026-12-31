@@ -183,9 +183,12 @@ workflow METAGT {
         .join(EXTRACT_TRANSCRIPTS.out.summary, failOnMismatch: false)
         .map { meta, cat_summary, ext_summary ->
             def cat = cat_summary.readLines().drop(1).collectEntries { line -> def f = line.split('\t'); [(f[0]): f[1]] }
-            def ext = ext_summary.readLines().collectEntries { line -> def f = line.split('\t'); [(f[0]): f[1] as long] }
+            // keys missing from a summary (e.g. in stub runs) count as 0
+            def ext = ['bp_explained', 'bp_metag_unexplained', 'bp_metag_absent', 'cds_covered', 'cds_selected', 'transcripts',
+                       'transcripts_to_orf_calling'].collectEntries { key -> [(key): 0L] } +
+                      ext_summary.readLines().collectEntries { line -> def f = line.split('\t'); [(f[0]): f[1] as long] }
             def bp  = ext.bp_explained + ext.bp_metag_unexplained + ext.bp_metag_absent
-            [meta.id, cat.metaG_CDS, cat.metaT_ORF, cat.metaT_ORF_extends_metaG, ext.cds_covered, ext.cds_selected,
+            [meta.id, cat.metaG_CDS ?: 0, cat.metaT_ORF ?: 0, cat.metaT_ORF_extends_metaG ?: 0, ext.cds_covered, ext.cds_selected,
              ext.transcripts, ext.transcripts_to_orf_calling, bp ? String.format('%.1f', 100.0 * ext.bp_explained / bp) : 'NA'].join('\t')
         }
         .collectFile(name: 'metagt_catalogue_mqc.tsv', newLine: true, sort: true, seed: mqc_header)

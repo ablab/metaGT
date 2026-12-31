@@ -33,7 +33,7 @@ catalogue_prepare, mmseqs_easylinclust, catalogue_finalize, merge_counts) · `mo
 pyrodigal, minimap2/align, transdecoder/longorf+predict, salmon/index+quant, fastqc, multiqc; tracked in
 `modules.json`) · `bin/metagt_*.py` (helpers: prepare_assembly, extract = correction, catalogue, merge_counts) ·
 `conf/{base,modules,test,test_full}.config` · `nextflow_schema.json` + `assets/schema_input.json` · `tests/`:
-`default.nf.test` (pipeline snapshot), `python/` (pytest for bin/), `github/` (metagt_eval.py, evaluate_v2.py),
+`default.nf.test`, `provided_assemblies.nf.test`, `two_groups.nf.test`, `stub.nf.test` (pipeline tests on `assets/test`), `python/` (pytest for bin/), `github/` (metagt_eval.py, evaluate_v2.py),
 `baseline_v1/`, `data/`.
 
 Data flow per group: reads → (CAT_FASTQ) → SPADES_METAG / SPADES_METAT → PREPARE_ASSEMBLY → PYRODIGAL (unless a GFF
@@ -68,7 +68,7 @@ Unit tests: `/abga/work/andreyp/ci_metagt/envs/eval/bin/python -m pytest tests/p
 `/abga/work/andreyp/ci_metagt/v2_runs/code/<commit>` (bin/ scripts are staged at task start, so never point a long
 run at the working tree), scored with `tests/github/evaluate_v2.py`.
 
-Full-size regression tests (Medium20, Complex32, HumanGut): `.github/workflows/full_tests.yml` runs
+Full-size regression tests (Medium20, Complex32, HumanGut, HumanGut_stranded): `.github/workflows/full_tests.yml` runs
 `tests/github/run_pipeline.py tests/github/configs/<test>.yaml -o /abga/work/andreyp/ci_metagt/output/<branch>` on the
 self-hosted runner `metagt` (`~/ci/metagt-runner`). It runs weekly on dev, skipped without non-doc commits; the
 schedule needs the file on `main`. Push to dev with `[full-test]` in the commit message to run it now. When results

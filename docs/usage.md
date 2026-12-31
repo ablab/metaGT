@@ -64,6 +64,11 @@ warning). For a stranded group:
 - ORFs are called on the transcript strand only;
 - salmon uses the matching library type (`auto` lets salmon detect it).
 
+`auto` (the default) does not detect strandedness before assembly: the group is assembled and extracted as
+unstranded, and only salmon detects the library type. Declare `forward` or `reverse` for a stranded library; on
+the reverse-stranded HumanGut data this gave a 14% smaller catalogue (no antisense ORFs) and 1.6 points more reads
+mapped by salmon.
+
 A **provided** metatranscriptome assembly in a stranded group must also be in sense orientation.
 
 ### Shortcut flags (one group, no samplesheet)

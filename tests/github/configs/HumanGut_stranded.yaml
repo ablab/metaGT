@@ -1,0 +1,39 @@
+# HumanGut (as HumanGut.yaml) run as a stranded library: the metatranscriptome library is reverse-stranded (salmon
+# detects ISR), so strandedness=reverse exercises the stranded path on real data: rnaSPAdes --ss, CDS coverage from
+# sense alignments only, single-strand ORF calling, salmon -l ISR. HumanGut.yaml covers the default `auto` (unstranded).
+# No truth: completeness vs the predicted metagenome CDS, salmon vs minimap2 + featureCounts (evaluate_v2.py).
+# Baselines and performance: release defaults, first run from scratch with run_pipeline.py on 46031a1 (2026-12-31,
+# lightly loaded host). Against HumanGut.yaml: fewer ORFs (single-strand ORF calling), salmon maps 25.4% vs 23.8%.
+name: HumanGut_stranded
+dataset: HumanGut
+samplesheet: HumanGut_stranded.csv
+profile: conda
+check_output_files:
+  - catalogue/{group}/{group}.catalogue.fna
+  - catalogue/{group}/{group}.catalogue.tsv
+  - quantification/{group}/{group}.counts.tsv
+  - quantification/{group}/{group}.tpm.tsv
+  - multiqc/multiqc_report.html
+tolerance:
+  default: 0.01
+  performance: 0.25
+baselines:
+  catalogue:
+    entries: 30868
+    metaG_CDS: 4971
+    metaT_ORF: 25714
+    metaT_ORF_extends_metaG: 183
+  capture:
+    captured_95_pct: 6.12
+    unaligned: 20473
+  frame:
+    reverse_only_pct: 0
+  quant_vs_featurecounts:
+    spearman_vs_featurecounts: 0.8877
+    spearman_complete: 0.927
+  rnaSPAdes: # the input assembly: separates assembler changes from metaGT changes
+    capture:
+      captured_95_pct: 4.19
+  performance: # whole run from scratch (trace); CPU time rises on a loaded host
+    cpu_hours: 1.97
+    max_peak_rss_gb: 6

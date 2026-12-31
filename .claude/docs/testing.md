@@ -36,7 +36,8 @@ Decided 2026-11-27: unit tests + pipeline regression testing in the style of Iso
 
 ### Tier 3: pipeline regression (self-hosted, `/abga`, weekly cron + manual dispatch)
 
-**Implemented 2026-12-29 (reduced set):** three tests, Medium20, Complex32 and HumanGut:
+**Implemented 2026-12-29 (reduced set):** three tests, Medium20, Complex32 and HumanGut; a fourth,
+HumanGut_stranded (the same data with `strandedness=reverse`; the library is ISR), added 2026-12-31:
 - Workflow: `.github/workflows/full_tests.yml`.
 - Launcher and configs: `tests/github/run_pipeline.py` and `tests/github/configs/<test>.{yaml,csv}`.
 - Runner: self-hosted `dx3-metagt` (label `metagt`, in `~/ci/metagt-runner`), 16 CPUs per test, one test at a time.
@@ -51,7 +52,10 @@ Decided 2026-11-27: unit tests + pipeline regression testing in the style of Iso
   - acceptance limits (D21);
   - the data manifest;
   - the other datasets;
-  - the variant runs (multi-sample, provided assembly, second group, stranded, single-end rejection).
+  - the variant runs as full-size tests, except stranded. Provided assemblies, two groups, lanes and multi-run
+    co-assembly are covered by the nf-tests on the small data instead (2026-12-31): `tests/provided_assemblies.nf.test`
+    (truth-checked counts), `tests/two_groups.nf.test`, and `tests/stub.nf.test` (`-stub`, placeholder files, process
+    counts). Heavy runs stay on the self-hosted runner; hosted CI only runs these quick tests (each under a minute).
 
 The rest of this section is the original plan.
 - `tests/github/run_pipeline.py <cfg.yaml> -o $OUTPUT_BASE/<branch>`: writes a samplesheet from the config, runs

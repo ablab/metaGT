@@ -36,7 +36,9 @@ process PREPARE_ASSEMBLY {
 
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
+    def stub_gff = (gffs instanceof List ? gffs : (gffs ? [gffs] : [])) ? "touch ${prefix}.gff" : ''
     """
     touch ${prefix}.fa ${prefix}.contigs.tsv
+    ${stub_gff}
     """
 }

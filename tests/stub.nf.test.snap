@@ -1,0 +1,170 @@
+{
+    "lanes, co-assembly of several metagenome runs, stranded and unstranded groups, provided assemblies": {
+        "content": [
+            {
+                "CATALOGUE_FINALIZE": {
+                    "python": "3.9.5"
+                },
+                "CATALOGUE_PREPARE": {
+                    "python": "3.9.5"
+                },
+                "CAT_FASTQ_METAG": {
+                    "cat": 9.5
+                },
+                "CAT_FASTQ_METAT": {
+                    "cat": 9.5
+                },
+                "CAT_FASTQ_SAMPLE": {
+                    "cat": 9.5
+                },
+                "EXTRACT_TRANSCRIPTS": {
+                    "pysam": "0.24.1"
+                },
+                "FASTQC": {
+                    "fastqc": "0.13.0"
+                },
+                "MERGE_COUNTS": {
+                    "python": "3.9.5"
+                },
+                "MINIMAP2_ALIGN": {
+                    "minimap2": "2.30-r1287"
+                },
+                "MMSEQS_EASYLINCLUST": {
+                    "mmseqs2": "20.ae60e"
+                },
+                "PREPARE_METAG": {
+                    "python": "3.9.5"
+                },
+                "PREPARE_METAT": {
+                    "python": "3.9.5"
+                },
+                "PYRODIGAL": {
+                    "pyrodigal": "3.7.1"
+                },
+                "SALMON_INDEX": {
+                    "salmon": "2.11.0"
+                },
+                "SALMON_QUANT": {
+                    "salmon": "2.11.0"
+                },
+                "SPADES_METAG": {
+                    "spades": "4.3.0"
+                },
+                "SPADES_METAT": {
+                    "spades": "4.3.0"
+                },
+                "TRANSDECODER_LONGORF": {
+                    "transdecoder": "5.7.1"
+                },
+                "TRANSDECODER_PREDICT": {
+                    "transdecoder": "5.7.1"
+                },
+                "Workflow": {
+                    "ablab/metagt": "v2.0.0dev"
+                }
+            },
+            {
+                "CATALOGUE_FINALIZE": 2,
+                "CATALOGUE_PREPARE": 2,
+                "CAT_FASTQ_METAG": 1,
+                "CAT_FASTQ_METAT": 1,
+                "CAT_FASTQ_SAMPLE": 1,
+                "EXTRACT_TRANSCRIPTS": 2,
+                "FASTQC": 6,
+                "MERGE_COUNTS": 2,
+                "MINIMAP2_ALIGN": 2,
+                "MMSEQS_EASYLINCLUST": 2,
+                "MULTIQC": 1,
+                "PREPARE_METAG": 2,
+                "PREPARE_METAT": 2,
+                "PYRODIGAL": 1,
+                "SALMON_INDEX": 2,
+                "SALMON_QUANT": 3,
+                "SPADES_METAG": 1,
+                "SPADES_METAT": 1,
+                "TRANSDECODER_LONGORF": 2,
+                "TRANSDECODER_PREDICT": 2
+            },
+            [
+                "assembly",
+                "assembly/g1",
+                "assembly/g1/g1.metagenome.assembly.gfa.gz",
+                "assembly/g1/g1.metagenome.scaffolds.fa.gz",
+                "assembly/g1/g1.metagenome.spades.log",
+                "assembly/g1/g1.metagenome.warnings.log",
+                "assembly/g1/g1.metatranscriptome.assembly.gfa.gz",
+                "assembly/g1/g1.metatranscriptome.spades.log",
+                "assembly/g1/g1.metatranscriptome.transcripts.fa.gz",
+                "assembly/g1/g1.metatranscriptome.warnings.log",
+                "catalogue",
+                "catalogue/g1",
+                "catalogue/g1/g1.catalogue.faa",
+                "catalogue/g1/g1.catalogue.fna",
+                "catalogue/g1/g1.catalogue.tsv",
+                "catalogue/g1/g1.catalogue_summary.tsv",
+                "catalogue/g1/g1.members.tsv",
+                "catalogue/g1/g1.tx2gene.tsv",
+                "catalogue/g2",
+                "catalogue/g2/g2.catalogue.faa",
+                "catalogue/g2/g2.catalogue.fna",
+                "catalogue/g2/g2.catalogue.tsv",
+                "catalogue/g2/g2.catalogue_summary.tsv",
+                "catalogue/g2/g2.members.tsv",
+                "catalogue/g2/g2.tx2gene.tsv",
+                "extraction",
+                "extraction/g1",
+                "extraction/g1/g1.cds.tsv",
+                "extraction/g1/g1.edge.tsv",
+                "extraction/g1/g1.summary.tsv",
+                "extraction/g1/g1.transcripts.tsv",
+                "extraction/g2",
+                "extraction/g2/g2.cds.tsv",
+                "extraction/g2/g2.edge.tsv",
+                "extraction/g2/g2.summary.tsv",
+                "extraction/g2/g2.transcripts.tsv",
+                "fastqc",
+                "fastqc/g1_metaG_G1.html",
+                "fastqc/g1_metaG_G1.zip",
+                "fastqc/g1_metaG_G2.html",
+                "fastqc/g1_metaG_G2.zip",
+                "fastqc/g1_metaT_T1_run1.html",
+                "fastqc/g1_metaT_T1_run1.zip",
+                "fastqc/g1_metaT_T1_run2.html",
+                "fastqc/g1_metaT_T1_run2.zip",
+                "fastqc/g1_metaT_T2.html",
+                "fastqc/g1_metaT_T2.zip",
+                "fastqc/g2_metaT_T3.html",
+                "fastqc/g2_metaT_T3.zip",
+                "genes",
+                "genes/g1",
+                "genes/g1/g1.metagenome.faa.gz",
+                "genes/g1/g1.metagenome.gff.gz",
+                "multiqc",
+                "multiqc/multiqc_data",
+                "multiqc/multiqc_data/.stub",
+                "multiqc/multiqc_plots",
+                "multiqc/multiqc_plots/.stub",
+                "multiqc/multiqc_report.html",
+                "pipeline_info",
+                "pipeline_info/metagt_software_mqc_versions.yml",
+                "quantification",
+                "quantification/g1",
+                "quantification/g1/g1.counts.tsv",
+                "quantification/g1/g1.quant_summary.tsv",
+                "quantification/g1/g1.tpm.tsv",
+                "quantification/g1/g1_T1",
+                "quantification/g1/g1_T2",
+                "quantification/g2",
+                "quantification/g2/g2.counts.tsv",
+                "quantification/g2/g2.quant_summary.tsv",
+                "quantification/g2/g2.tpm.tsv",
+                "quantification/g2/g2_T3"
+            ]
+        ],
+        "timestamp": "2026-12-31T02:05:56.087547276",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}

@@ -300,3 +300,23 @@ Findings:
 - **Decision (2026-12-30): `-x asm10 -s 40`.** Complex32 better on every truth metric (capture +0.2 pt, misassemblies
   62 → 58, ρ +0.011), Medium20 and Simple7 unchanged, Rumen mapping +0.8 pt, HumanGut −0.3 pt. Untested: a
   mismatch-only identity filter, alone or on top of `asm10 -s 40` (v2.x).
+
+## Stranded mode on HumanGut (first real-data run)
+
+HumanGut's metatranscriptome library is reverse-stranded (salmon `-l A` detects ISR; 86% of the compatible fragments
+ISR), but the default `strandedness=auto` assembles and extracts it unstranded. Run with `strandedness=reverse`
+(`tests/github/configs/HumanGut_stranded.yaml`, release defaults, code `46031a1`, from scratch,
+`/abga/work/andreyp/ci_metagt/v2_runs/exp/fulltest_local/HumanGut_stranded`): rnaSPAdes `--ss rf`, sense-only CDS
+coverage, single-strand ORF calling, salmon `-l ISR`.
+
+| HumanGut         | Entries | metaG CDS / ORF / edge-ORF | CDS covered / selected | Unaligned | Completeness | ρ vs featureCounts all / complete | salmon mapped |
+| ---------------- | ------- | -------------------------- | ---------------------- | --------- | ------------ | --------------------------------- | ------------- |
+| `auto` (default) | 35,793  | 5,256 / 30,335 / 202       | 29,437 / 5,456         | 24,222    | 6.47         | 0.905 / 0.936                     | 23.8%         |
+| `reverse`        | 30,868  | 4,971 / 25,714 / 183       | 27,301 / 5,155         | 20,473    | 6.12         | 0.888 / 0.927                     | **25.4%**     |
+
+The stranded run has 14% fewer entries (single-strand ORF calling drops antisense ORFs) yet salmon maps 1.6 pt more
+reads; likely because with a stranded library type reads only count towards entries in their sense, and unstranded
+ORF calling picks the antisense frame for some transcripts (not checked). CDS selection loses 5% (sense-only
+coverage). metaGT's `auto` does not detect strandedness before assembly (it runs unstranded; only salmon detects the
+library type), unlike nf-core/rnaseq's `auto`, which infers it from a salmon run on a read subsample. Doing the same
+before rnaSPAdes is a v2.x candidate; `docs/usage.md` tells users to declare stranded libraries.

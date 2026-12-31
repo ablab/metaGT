@@ -56,8 +56,9 @@ D6 was superseded by the samplesheet design, D7 folded into 1d, D17 unused.
 - [x] Evaluation kit `tests/github/metagt_eval.py`: capture, misassembly, frame, quant (all + detected), realquant,
       truth-counts. Pending, built with v2: rnaQUAST, the YAML/`run_pipeline.py` runner.
 - [x] CI subset `tests/data/make_ci_subset.py` → `assets/test/` in the repo (2026-12-29: 5.7 MB, 200 kb window, metaG holes so
-      every extraction path fires, S2 skewed per gene; `-profile test` via the shortcut flags). Still pending: a second
-      group from another replicon window (with the multi-sample nf-test variants, on the self-hosted runner).
+      every extraction path fires, S2 skewed per gene; `-profile test` via the shortcut flags). Variant nf-tests on the
+      same data (2026-12-31): provided assemblies + GFF, two groups via `--input`, and a `-stub` wiring test (lanes,
+      multi-run co-assembly, stranded groups). Still pending: a second group from another replicon window.
       `test_full`: Medium20 from Zenodo (`assets/samplesheet_full.csv`).
 
 ## Phase 1: metaGT v2.0.0 on the nf-core template
@@ -231,6 +232,8 @@ Each rule is backed by a synthetic case in the unit tests.
       own tests:
   - CI subset: S2 drawn with per-gene skew; assert S1 estimates correlate better with S1 truth than with S2 truth
     (catches sample swaps and double quantification, B1/B2); a second group from another replicon window.
+    Done 2026-12-31 in `tests/provided_assemblies.nf.test` (counts vs truth: L1 error ≤ 2% per sample, ≥ 30% when
+    swapped; 0 / 58% on the test data); the second group uses the same window (`tests/two_groups.nf.test`).
   - Tier 3: a multi-sample real dataset, e.g. several paired MGX/MTX time points of one HMP2 subject.
 
 ## nf-core inclusion (D8): implications and checklist
@@ -262,7 +265,8 @@ Developed under `ablab/metaGT` to nf-core standards; transferred to the nf-core 
 - [ ] **Benchmark the defaults that v2.0.0 ships untested** (open decisions, kept on 2026-12-30): MMseqs2
       identity/coverage (O5), alignment filters and `min_unexplained_len` (O6), salmon soft-clipping (O7), fastp, metaSPAdes
       error correction and metaSPAdes `--frugal` (O8), rRNA removal (O9), the ORF caller on metaG-absent segments
-      (TransDecoder vs pyrodigal/Bakta, O2), and an alignment identity filter that counts
+      (TransDecoder vs pyrodigal/Bakta, O2), strandedness detection for `auto` (salmon on a read subsample before
+      rnaSPAdes, as nf-core/rnaseq does; benchmark-v2.md "Stranded mode"), and an alignment identity filter that counts
       mismatches only, alone or on top of `asm10 -s 40` (O4/O6). Each is one arm on the benchmark datasets; the full-size
       tests show the effect of a change.
 - [ ] **Bakta with all prediction types** (CDS, sORF, rRNA, tRNA, ncRNA, …) instead of CDS only, so transcripts

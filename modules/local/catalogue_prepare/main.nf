@@ -27,6 +27,7 @@ process CATALOGUE_PREPARE {
     stub:
     prefix = task.ext.prefix ?: "${meta.id}"
     """
-    touch ${prefix}.combined.fna ${prefix}.entries.tsv
+    touch ${prefix}.entries.tsv
+    printf '>stub\nATG\n' > ${prefix}.combined.fna  # non-empty, so a stub run reaches clustering and quantification
     """
 }

@@ -1,0 +1,55 @@
+nextflow_pipeline {
+
+    name "Test pipeline: two groups from a samplesheet"
+    script "../main.nf"
+    tag "pipeline"
+    tag "two_groups"
+
+    test("group 'reads': assembled from reads; group 'window': provided metagenome assembly without GFF") {
+
+        when {
+            // --input end to end (the default test uses the shortcut flags). Group 'reads' assembles both sides; group
+            // 'window' takes the genome window as its metagenome assembly (non-SPAdes contig name, pyrodigal on a
+            // provided FASTA) and assembles its metatranscriptome. Each group has its own metaT sample.
+            def d = "${projectDir}/assets/test"
+            def sheet = new File("${launchDir}/samplesheet.csv")
+            sheet.text = [
+                'sample,group,type,fastq_1,fastq_2,assembly,gff,strandedness',
+                "metaG,reads,metagenome,${d}/metaG_R1.fastq.gz,${d}/metaG_R2.fastq.gz,,,",
+                "S1,reads,metatranscriptome,${d}/metaT_S1_R1.fastq.gz,${d}/metaT_S1_R2.fastq.gz,,,",
+                "window,window,metagenome,,,${d}/genome_window.fasta,,",
+                "S2,window,metatranscriptome,${d}/metaT_S2_R1.fastq.gz,${d}/metaT_S2_R2.fastq.gz,,,",
+            ].join('\n') + '\n'
+            params {
+                outdir    = "$outputDir"
+                input     = sheet.toString()
+                dna_reads = null
+                rna_reads = null
+            }
+        }
+
+        then {
+            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
+            def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
+            def header = { String f -> file(f).readLines()[0].split('\t') as List }
+            def entries = { String g -> file("$outputDir/catalogue/${g}/${g}.catalogue.tsv").readLines().size() - 1 }
+
+            assert workflow.success
+            assertAll(
+                // each group is processed on its own: own assemblies, gene calls and a count table of its own sample
+                { assert file("$outputDir/assembly/reads").exists() },
+                { assert file("$outputDir/genes/reads").exists() },
+                { assert file("$outputDir/genes/window").exists() },
+                { assert header("$outputDir/quantification/reads/reads.counts.tsv") == ['entry', 'S1'] },
+                { assert header("$outputDir/quantification/window/window.counts.tsv") == ['entry', 'S2'] },
+                { assert entries('reads') > 100 },
+                { assert entries('window') > 100 },
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/metagt_software_mqc_versions.yml"),
+                    stable_path,
+                    stable_content
+                ).match() }
+            )
+        }
+    }
+}
