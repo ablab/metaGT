@@ -10,6 +10,9 @@ Usage: run_pipeline.py <config.yaml> -o <output_base> [--skip-run] [--skip-eval]
 3. Checks that every file under `check_output_files` exists in results/ and that every metric under `baselines:` is
    within ±tolerance of the run's value. As in IsoQuant the check is two-sided: a clear improvement also fails until
    the baseline is updated, so every change in results is seen and acknowledged in the commit that updates it.
+   Performance metrics (performance.*) are the exception: they are checked one-sided, so only an increase beyond the
+   tolerance fails. CPU time swings with the host's load (the same Medium20 run took 5.5 to 8.1 CPU-hours), and a
+   faster run with unchanged results is not a regression.
    `tolerance` (relative) is a number, or a mapping from metric names or prefixes to numbers with a `default`; the
    longest matching prefix wins. A baseline of 0 must be met exactly.
 4. Writes new_baselines.yaml (the run's values for the listed metrics, plus performance) and report.md, which is
@@ -85,6 +88,11 @@ def tolerance_for(name, tol):
     return float(tol[best] if best is not None else tol.get("default", 0.01))
 
 
+def one_sided(name):
+    """Performance metrics only fail when they grow: a faster or leaner run is not a regression."""
+    return name.startswith("performance.")
+
+
 def check_metrics(baselines, metrics, tol):
     """Rows (name, baseline, value, tolerance, status); status is ok / out of range / missing."""
     rows = []
@@ -94,7 +102,10 @@ def check_metrics(baselines, metrics, tol):
             rows.append((name, base, None, t, "missing"))
             continue
         val = metrics[name]
-        ok = abs(val - base) <= abs(base) * t + 1e-9
+        if one_sided(name):
+            ok = val - base <= abs(base) * t + 1e-9
+        else:
+            ok = abs(val - base) <= abs(base) * t + 1e-9
         rows.append((name, base, val, t, "ok" if ok else "out of range"))
     return rows
 
@@ -111,7 +122,8 @@ def report(name, rows, metrics, missing_files, status):
     for metric, base, val, t, st in rows:
         change = "–" if val is None else ("%+.2f%%" % (100.0 * (val - base) / base) if base else fmt(val - base))
         mark = {"ok": "✅", "out of range": "❌ out of range", "missing": "❌ missing"}[st]
-        lines.append("| %s | %s | %s | %s | ±%g%% | %s |" % (metric, fmt(base), fmt(val), change, 100 * t, mark))
+        bound = ("+%g%%" if one_sided(metric) else "±%g%%") % (100 * t)
+        lines.append("| %s | %s | %s | %s | %s | %s |" % (metric, fmt(base), fmt(val), change, bound, mark))
     perf = {k: v for k, v in metrics.items() if k.startswith("performance.")}
     if perf:
         lines += ["", "Performance (not checked unless listed above): " +

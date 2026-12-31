@@ -41,10 +41,12 @@ HumanGut_stranded (the same data with `strandedness=reverse`; the library is ISR
 - Workflow: `.github/workflows/full_tests.yml`.
 - Launcher and configs: `tests/github/run_pipeline.py` and `tests/github/configs/<test>.{yaml,csv}`.
 - Runner: self-hosted `dx3-metagt` (label `metagt`, in `~/ci/metagt-runner`), 16 CPUs per test, one test at a time.
-- Baselines: the release defaults (benchmark arm p500orf on e1b6995).
-- Check: two-sided, ±1% by default, ±10% for misassemblies, ±25% for performance (CPU-hours and peak RSS of the
-  whole run from scratch, from the first runner run on 2026-12-29). That run reproduced the benchmark values exactly
-  on all three datasets, assemblies included: the pipeline is deterministic on this host.
+- Baselines: the release defaults (benchmark arm mm_asm10s40 on e1b6995).
+- Check: two-sided, ±1% by default, ±10% for misassemblies. Performance (CPU-hours and peak RSS of the whole run
+  from scratch) is checked one-sided, +25%: only an increase fails. CPU time swings with the host's load (Medium20
+  took 8.1, 6.8 and 5.5 CPU-hours in three runs with identical results; the 5.5 run failed the old two-sided check on
+  2026-12-31), so the CPU-hour baselines are the median of the runs so far. Every runner run reproduced the benchmark
+  values exactly, assemblies included: the pipeline is deterministic on this host.
 - Triggers: a weekly schedule (Saturday 01:00 UTC) that tests `dev` and is skipped when dev had no commits outside
   docs in the last 7 days; manual dispatch; and a push to `dev` with `[full-test]` in the head commit message. The
   schedule and dispatch need the workflow file on the default branch (`main`).

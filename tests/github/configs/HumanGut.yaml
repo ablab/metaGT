@@ -33,6 +33,6 @@ baselines:
   rnaSPAdes: # the input assembly: separates assembler changes from metaGT changes
     capture:
       captured_95_pct: 4.19
-  performance: # whole run from scratch (trace); CPU time rises on a loaded host
-    cpu_hours: 2.45
+  performance: # whole run from scratch (trace); checked one-sided (only +25% fails)
+    cpu_hours: 2.45 # median of the runs so far (2.16, 2.45, 2.72): CPU time swings with the host's load
     max_peak_rss_gb: 6
