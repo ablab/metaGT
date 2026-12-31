@@ -43,9 +43,10 @@ HumanGut_stranded (the same data with `strandedness=reverse`; the library is ISR
 - Runner: self-hosted `dx3-metagt` (label `metagt`, in `~/ci/metagt-runner`), 16 CPUs per test, one test at a time.
 - Baselines: the release defaults (benchmark arm mm_asm10s40 on e1b6995).
 - Check: two-sided, ±1% by default, ±10% for misassemblies. Performance (CPU-hours and peak RSS of the whole run
-  from scratch) is checked one-sided, +25%: only an increase fails. CPU time swings with the host's load (Medium20
-  took 8.1, 6.8 and 5.5 CPU-hours in three runs with identical results; the 5.5 run failed the old two-sided check on
-  2026-12-31), so the CPU-hour baselines are the median of the runs so far. Every runner run reproduced the benchmark
+  from scratch) is checked one-sided: only an increase fails, +50% for CPU-hours and +25% for peak RSS. CPU time
+  swings with the host's load: with identical results Medium20 took 5.5–8.1 and Complex32 6.0–8.3 CPU-hours (the
+  5.5 run failed the old two-sided check, the 8.3 run the old +25% limit, both on 2026-12-31), almost all of it in
+  the two SPAdes tasks. So the CPU-hour baselines are the median of the runs so far; peak RSS is stable (±1%). Every runner run reproduced the benchmark
   values exactly, assemblies included: the pipeline is deterministic on this host.
 - Triggers: a weekly schedule (Saturday 01:00 UTC) that tests `dev` and is skipped when dev had no commits outside
   docs in the last 7 days; manual dispatch; and a push to `dev` with `[full-test]` in the head commit message. The

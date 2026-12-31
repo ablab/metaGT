@@ -21,6 +21,7 @@ check_output_files:
 tolerance:
   default: 0.01
   performance: 0.25
+  performance.cpu_hours: 0.5 # CPU time from the trace swings with the host's load
 baselines:
   catalogue:
     entries: 35793
@@ -38,6 +39,6 @@ baselines:
   rnaSPAdes: # the input assembly: separates assembler changes from metaGT changes
     capture:
       captured_95_pct: 4.19
-  performance: # whole run from scratch (trace); checked one-sided (only +25% fails)
-    cpu_hours: 2.59 # median of the runs so far (2.16, 2.45, 2.72, 3.12): CPU time swings with the host's load
+  performance: # whole run from scratch (trace); checked one-sided (only an increase fails: +50% CPU-hours, +25% memory)
+    cpu_hours: 2.72 # median of the runs so far (2.16, 2.45, 2.72, 2.73, 3.12): CPU time swings with the host's load
     max_peak_rss_gb: 6

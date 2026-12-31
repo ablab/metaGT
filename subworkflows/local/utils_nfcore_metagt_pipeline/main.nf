@@ -325,18 +325,21 @@ def validateSamplesheet(List rows) {
 // unstranded; anything else, or fewer than min_pairs pairs, is undetermined and processed as unstranded.
 // Returns [strandedness, determined, pairs, sense_pct].
 //
-def strandednessFromSalmon(Map counts, double stranded_threshold, double unstranded_threshold, long min_pairs = 1000) {
+def strandednessFromSalmon(Map counts, Number stranded_threshold, Number unstranded_threshold, Number min_pairs = 1000) {
+    // Number, not double/long: nf-test function tests on Nextflow 25.10 pass 0.8 as a BigDecimal without coercion
+    def stranded   = stranded_threshold as double
+    def unstranded = unstranded_threshold as double
     def sense     = (counts?.ISF ?: 0) as long
     def antisense = (counts?.ISR ?: 0) as long
     def pairs     = sense + antisense
-    if (pairs < min_pairs) {
+    if (pairs < (min_pairs as long)) {
         return [strandedness: 'unstranded', determined: false, pairs: pairs, sense_pct: pairs ? 100.0 * sense / pairs : null]
     }
     def f = sense / (pairs as double)
     def r = antisense / (pairs as double)
-    def strandedness = f >= stranded_threshold ? 'forward'
-        : r >= stranded_threshold ? 'reverse'
-        : Math.abs(f - r) <= unstranded_threshold ? 'unstranded'
+    def strandedness = f >= stranded ? 'forward'
+        : r >= stranded ? 'reverse'
+        : Math.abs(f - r) <= unstranded ? 'unstranded'
         : null
     return [strandedness: strandedness ?: 'unstranded', determined: strandedness != null, pairs: pairs, sense_pct: 100.0 * f]
 }

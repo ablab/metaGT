@@ -11,8 +11,9 @@ Usage: run_pipeline.py <config.yaml> -o <output_base> [--skip-run] [--skip-eval]
    within ±tolerance of the run's value. As in IsoQuant the check is two-sided: a clear improvement also fails until
    the baseline is updated, so every change in results is seen and acknowledged in the commit that updates it.
    Performance metrics (performance.*) are the exception: they are checked one-sided, so only an increase beyond the
-   tolerance fails. CPU time swings with the host's load (the same Medium20 run took 5.5 to 8.1 CPU-hours), and a
-   faster run with unchanged results is not a regression.
+   tolerance fails. CPU time swings with the host's load (with identical results, Medium20 took 5.5 to 8.1 and
+   Complex32 6.0 to 8.3 CPU-hours), so the configs allow +50% for cpu_hours and +25% for peak memory; a faster run
+   with unchanged results is not a regression.
    `tolerance` (relative) is a number, or a mapping from metric names or prefixes to numbers with a `default`; the
    longest matching prefix wins. A baseline of 0 must be met exactly.
 4. Writes new_baselines.yaml (the run's values for the listed metrics, plus performance) and report.md, which is
