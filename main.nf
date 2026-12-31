@@ -41,6 +41,8 @@ workflow ABLAB_METAGT {
         params.multiqc_logo,
         params.multiqc_methods_description,
         params.outdir,
+        params.stranded_threshold,
+        params.unstranded_threshold,
     )
     emit:
     multiqc_report = METAGT.out.multiqc_report // channel: /path/to/multiqc_report.html

@@ -1,0 +1,125 @@
+nextflow_function {
+
+    name "Test strandednessFromSalmon"
+    script "../main.nf"
+    function "strandednessFromSalmon"
+    tag "subworkflows"
+    tag "utils_nfcore_metagt_pipeline"
+
+    // input[0]: lib_format_counts.json as a map; input[1]: stranded_threshold; input[2]: unstranded_threshold.
+    // Counts from detection runs on the benchmark data (first 1M pairs against the metagenome CDS).
+
+    test("reverse-stranded library (HumanGut); orphan mates (SF/SR) are ignored") {
+        when {
+            function {
+                """
+                input[0] = [expected_format: 'ISR', ISF: 3005, ISR: 92293, IU: 0, SF: 600509, SR: 384726]
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.success },
+                { assert function.result.strandedness == 'reverse' },
+                { assert function.result.determined },
+                { assert function.result.pairs == 95298 },
+                { assert Math.abs(function.result.sense_pct - 3.153) < 0.01 },
+            )
+        }
+    }
+
+    test("unstranded library (Medium20 simulation)") {
+        when {
+            function {
+                """
+                input[0] = [ISF: 439804, ISR: 440647, IU: 0]
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.result.strandedness == 'unstranded' },
+                { assert function.result.determined },
+            )
+        }
+    }
+
+    test("forward-stranded library") {
+        when {
+            function {
+                """
+                input[0] = [ISF: 9500, ISR: 500]
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.result.strandedness == 'forward' },
+                { assert function.result.determined },
+            )
+        }
+    }
+
+    test("between the thresholds: undetermined, processed as unstranded") {
+        when {
+            function {
+                """
+                input[0] = [ISF: 7000, ISR: 3000]
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.result.strandedness == 'unstranded' },
+                { assert !function.result.determined },
+            )
+        }
+    }
+
+    test("too few pairs on metagenome CDS: undetermined") {
+        when {
+            function {
+                """
+                input[0] = [ISF: 10, ISR: 900]
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.result.strandedness == 'unstranded' },
+                { assert !function.result.determined },
+                { assert function.result.pairs == 910 },
+            )
+        }
+    }
+
+    test("empty counts (stub run): undetermined") {
+        when {
+            function {
+                """
+                input[0] = [:]
+                input[1] = 0.8
+                input[2] = 0.1
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert function.result.strandedness == 'unstranded' },
+                { assert !function.result.determined },
+                { assert function.result.pairs == 0 },
+                { assert function.result.sense_pct == null },
+            )
+        }
+    }
+}

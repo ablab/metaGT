@@ -6,12 +6,13 @@ nextflow_pipeline {
     tag "stub"
     options "-stub"
 
-    test("lanes, co-assembly of several metagenome runs, stranded and unstranded groups, provided assemblies") {
+    test("lanes, co-assembly of several metagenome runs, strandedness detection, provided assemblies") {
 
         when {
             // Stub run on empty placeholder files: checks only how samplesheet rows reach the processes. The real test
             // data cannot cover lanes or several metagenome runs per group, since a file may appear only once.
-            // Group g1: two metagenome runs (one co-assembly), metaT sample T1 in two lanes plus T2, reverse-stranded.
+            // Group g1: two metagenome runs (one co-assembly), metaT sample T1 (reverse) in two lanes plus T2 (auto, so
+            // detected; a stub detection is undetermined -> unstranded, and the group falls back to unstranded).
             // Group g2: provided metagenome assembly + GFF and metaT assembly, one unstranded metaT sample.
             def dir = new File("${launchDir}/stub")
             def sheet = new File("${launchDir}/samplesheet.csv")
@@ -29,7 +30,7 @@ nextflow_pipeline {
                 "G2,g1,metagenome,${f('G2_R1.fastq.gz')},${f('G2_R2.fastq.gz')},,,",
                 "T1,g1,metatranscriptome,${f('T1_L1_R1.fastq.gz')},${f('T1_L1_R2.fastq.gz')},,,reverse",
                 "T1,g1,metatranscriptome,${f('T1_L2_R1.fastq.gz')},${f('T1_L2_R2.fastq.gz')},,,reverse",
-                "T2,g1,metatranscriptome,${f('T2_R1.fastq.gz')},${f('T2_R2.fastq.gz')},,,reverse",
+                "T2,g1,metatranscriptome,${f('T2_R1.fastq.gz')},${f('T2_R2.fastq.gz')},,,auto",
                 "A,g2,metagenome,,,${f('A.fasta')},${f('A.gff3')},",
                 "TA,g2,metatranscriptome,,,${f('TA.fasta')},,",
                 "T3,g2,metatranscriptome,${f('T3_R1.fastq.gz')},${f('T3_R2.fastq.gz')},,,unstranded",
@@ -48,6 +49,9 @@ nextflow_pipeline {
                 { assert runs.SPADES_METAG == 1 },     // g1 only, both metagenome runs in one co-assembly
                 { assert runs.SPADES_METAT == 1 },     // g1 only; g2 brings its metaT assembly
                 { assert runs.PYRODIGAL == 1 },        // g1 only; g2 brings its GFF
+                { assert runs.STRANDEDNESS_REFERENCE == 1 },    // g1 only: it assembles and has an 'auto' sample
+                { assert runs.SALMON_INDEX_STRANDEDNESS == 1 },
+                { assert runs.STRANDEDNESS_DETECT == 1 },       // T2 only (T1 is declared)
                 { assert runs.MINIMAP2_ALIGN == 2 },
                 { assert runs.SALMON_QUANT == 3 },     // T1 (lanes merged), T2, T3
                 { assert runs.MERGE_COUNTS == 2 },

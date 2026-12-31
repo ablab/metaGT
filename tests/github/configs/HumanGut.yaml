@@ -1,4 +1,9 @@
 # HumanGut real data of the metaGT paper (HMP2: metagenome SRR5947833, metatranscriptome SRR5947907; lab copy on /abga).
+# The metatranscriptome is declared unstranded (it is reverse-stranded; HumanGut_stranded.yaml runs it as auto, which
+# detects reverse), so this test covers the unstranded path on real data: both strands for CDS coverage and ORFs,
+# salmon -l IU. Quantification baselines from that change (local run_pipeline.py run, 2026-12-31): salmon used to
+# detect ISR on this library and now counts it as IU, so Spearman vs featureCounts fell from 0.905 to 0.881
+# (complete CDS 0.936 -> 0.919); the catalogue is unchanged.
 # No truth: completeness vs the predicted metagenome CDS, salmon vs minimap2 + featureCounts (evaluate_v2.py).
 # Baselines: release defaults (--min_partial_cds_len 500 --orf_short_partial, minimap2 -x asm10 -s 40), benchmark arm
 # mm_asm10s40 on e1b6995
@@ -28,11 +33,11 @@ baselines:
   frame:
     reverse_only_pct: 0
   quant_vs_featurecounts:
-    spearman_vs_featurecounts: 0.9051
-    spearman_complete: 0.9361
+    spearman_vs_featurecounts: 0.8811
+    spearman_complete: 0.919
   rnaSPAdes: # the input assembly: separates assembler changes from metaGT changes
     capture:
       captured_95_pct: 4.19
   performance: # whole run from scratch (trace); checked one-sided (only +25% fails)
-    cpu_hours: 2.45 # median of the runs so far (2.16, 2.45, 2.72): CPU time swings with the host's load
+    cpu_hours: 2.59 # median of the runs so far (2.16, 2.45, 2.72, 3.12): CPU time swings with the host's load
     max_peak_rss_gb: 6

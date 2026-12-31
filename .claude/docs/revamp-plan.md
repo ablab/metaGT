@@ -95,6 +95,12 @@ unit-tested in parallel with 1b/1c, and tried without Nextflow on the Phase-0 fi
   - A group whose metaT samples disagree is assembled unstranded.
   - Stranded groups get rnaSPAdes `--ss rf|fr`, so transcripts come out in sense orientation; sense-only CDS
     coverage (on by default); ORF calling on the transcript strand only (C5).
+  - **`auto` is detected (decided 2026-12-31, for v2.0.0):** first 1M pairs of each `auto` sample against the group's
+    metagenome CDS in sense orientation (salmon `-l A --skipQuant`), nf-core/rnaseq's thresholds (0.8 / 0.1,
+    `--stranded_threshold` / `--unstranded_threshold`); undetermined or < 1,000 pairs -> unstranded with a warning.
+    rnaSPAdes of the group waits for it (no wall-time cost on the runner, where the two assemblies already run one after
+    the other). Only for groups that assemble their metatranscriptome. Prototype: HumanGut 96.8% antisense of 95,298
+    pairs -> reverse, Medium20 50.0% -> unstranded, 18 s each.
   - The salmon library type comes from the column. A mismatch with salmon's detected type is a warning in the report.
 - [x] **Co-assembly:** per group and type, `cat/fastq` concatenates the reads into one PE library. The stock nf-core
       SPADES module then runs metaSPAdes or rnaSPAdes. SPAdes `--memory` comes from `task.memory`, with a
@@ -265,8 +271,7 @@ Developed under `ablab/metaGT` to nf-core standards; transferred to the nf-core 
 - [ ] **Benchmark the defaults that v2.0.0 ships untested** (open decisions, kept on 2026-12-30): MMseqs2
       identity/coverage (O5), alignment filters and `min_unexplained_len` (O6), salmon soft-clipping (O7), fastp, metaSPAdes
       error correction and metaSPAdes `--frugal` (O8), rRNA removal (O9), the ORF caller on metaG-absent segments
-      (TransDecoder vs pyrodigal/Bakta, O2), strandedness detection for `auto` (salmon on a read subsample before
-      rnaSPAdes, as nf-core/rnaseq does; benchmark-v2.md "Stranded mode"), and an alignment identity filter that counts
+      (TransDecoder vs pyrodigal/Bakta, O2), and an alignment identity filter that counts
       mismatches only, alone or on top of `asm10 -s 40` (O4/O6). Each is one arm on the benchmark datasets; the full-size
       tests show the effect of a change.
 - [ ] **Bakta with all prediction types** (CDS, sORF, rRNA, tRNA, ncRNA, …) instead of CDS only, so transcripts

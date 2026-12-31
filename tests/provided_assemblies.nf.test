@@ -56,6 +56,7 @@ nextflow_pipeline {
             assertAll(
                 { assert !file("$outputDir/assembly").exists() },
                 { assert !file("$outputDir/genes").exists() },
+                { assert !file("$outputDir/strandedness").exists() }, // metaT assembly provided: no detection
                 { assert metaG.size() >= 0.95 * catalogue.size() },
                 { assert paired.size() >= 0.95 * truth.size() },
                 { assert l1('S1', 'S1') <= 0.02 },

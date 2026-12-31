@@ -13,6 +13,7 @@ Results are written per group (`<group>` below) under `--outdir`:
 - [FastQC](#fastqc): raw read QC
 - [Assembly](#assembly): co-assemblies
 - [Genes](#genes): metagenome gene prediction
+- [Strandedness](#strandedness): detected strandedness of `auto` samples
 - [Extraction](#extraction): which metagenome CDS were selected and how each transcript was explained
 - [Catalogue](#catalogue): the gene catalogue
 - [Quantification](#quantification): per-sample salmon results and count matrices
@@ -48,6 +49,21 @@ Not written for the types a group provides as `assembly`.
 
 - `genes/<group>/<group>.metagenome.{gff.gz,faa.gz}`: pyrodigal (`-p meta`) genes on the metagenome assembly. Not
   written when the group provides a `gff`.
+
+</details>
+
+### Strandedness
+
+<details markdown="1">
+<summary>Output files</summary>
+
+- `strandedness/strandedness.tsv`: one row per detected sample (strandedness `auto` in a group that assembles its
+  metatranscriptome): `group`, `sample`, `pairs_on_metagenome_cds` (of the first 1M pairs), `sense_pct` (pairs with read
+  1 on the sense strand of a metagenome CDS), `strandedness` (the value used: `forward`, `reverse` or `unstranded`) and
+  `determined` (`no` when the shares fell between the thresholds or too few pairs mapped; processed as unstranded).
+- `strandedness/<group>/<group>_<sample>.lib_format_counts.json`: salmon's orientation counts behind it (`ISF`, `ISR`).
+
+Not written when no sample is detected. The same table is in the MultiQC report.
 
 </details>
 

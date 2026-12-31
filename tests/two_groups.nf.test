@@ -40,6 +40,9 @@ nextflow_pipeline {
                 { assert file("$outputDir/assembly/reads").exists() },
                 { assert file("$outputDir/genes/reads").exists() },
                 { assert file("$outputDir/genes/window").exists() },
+                // both groups assemble their metatranscriptome, so their 'auto' samples are detected (test data: unstranded)
+                { assert file("$outputDir/strandedness/strandedness.tsv").readLines().drop(1)*.tokenize('\t').collect { f -> [f[0], f[1], f[4], f[5]] }
+                    == [['reads', 'S1', 'unstranded', 'yes'], ['window', 'S2', 'unstranded', 'yes']] },
                 { assert header("$outputDir/quantification/reads/reads.counts.tsv") == ['entry', 'S1'] },
                 { assert header("$outputDir/quantification/window/window.counts.tsv") == ['entry', 'S2'] },
                 { assert entries('reads') > 100 },

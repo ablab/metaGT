@@ -317,6 +317,7 @@ coverage, single-strand ORF calling, salmon `-l ISR`.
 The stranded run has 14% fewer entries (single-strand ORF calling drops antisense ORFs) yet salmon maps 1.6 pt more
 reads; likely because with a stranded library type reads only count towards entries in their sense, and unstranded
 ORF calling picks the antisense frame for some transcripts (not checked). CDS selection loses 5% (sense-only
-coverage). metaGT's `auto` does not detect strandedness before assembly (it runs unstranded; only salmon detects the
-library type), unlike nf-core/rnaseq's `auto`, which infers it from a salmon run on a read subsample. Doing the same
-before rnaSPAdes is a v2.x candidate; `docs/usage.md` tells users to declare stranded libraries.
+coverage). At the time metaGT's `auto` did not detect strandedness before assembly (it ran unstranded; only salmon
+detected the library type), unlike nf-core/rnaseq's `auto`. **Since 2026-12-31 `auto` is detected** before rnaSPAdes
+(salmon on the first 1M pairs against the metagenome CDS): HumanGut 3.2% sense of 95,298 pairs -> reverse, so the
+`reverse` row above is what `auto` now gives; Medium20 50.0% -> unstranded (results unchanged).

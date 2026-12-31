@@ -221,8 +221,11 @@ def baseFileName(v) {
 //
 // Validate the whole samplesheet (rows from samplesheetToList: [meta, fastq_1, fastq_2, assembly, gff]).
 // Per-row rules live in assets/schema_input.json; the cross-row rules are here. Returns
-// [rows: rows with meta.single_end/group_strandedness/assemble added, warnings: list of messages].
+// [rows: rows with meta.single_end/group_strandedness/assemble/detect_strandedness/group_detect/group_metat_samples
+// added, warnings: list of messages].
 // meta.assemble: the row's reads go into the group's co-assembly (false when the group provides that assembly).
+// meta.detect_strandedness: an 'auto' metaT sample of a group that assembles its metatranscriptome; group_detect:
+// the group has such samples (its strandedness is resolved after detection); group_metat_samples: its metaT samples.
 //
 def validateSamplesheet(List rows) {
     def errors   = []
@@ -243,6 +246,8 @@ def validateSamplesheet(List rows) {
     files.countBy { f -> f }.findAll { _f, n -> n > 1 }.each { f, _n -> errors << "File used more than once: ${f}" }
 
     def groupStrandedness = [:]
+    def groupMetatSamples = [:]  // [group: number of metaT samples with reads]
+    def groupDetect = [:]        // [group: strandedness of its 'auto' samples is detected before assembly]
     def groupHasAsm = [:]   // [group: [type: true]] -> reads of that type are not assembled
     rows.groupBy { row -> row[0].group }.each { group, grows ->
         def metag      = grows.findAll { row -> row[0].type == 'metagenome' }
@@ -276,14 +281,20 @@ def validateSamplesheet(List rows) {
                 errors << "Group '${group}': ${type} reads mix gzipped and uncompressed FASTQ; use one or the other"
             }
         }
-        // One strandedness per group for assembly; disagreeing samples fall back to unstranded
+        // One strandedness per group for assembly; disagreeing samples fall back to unstranded.
+        // A group that assembles its metatranscriptome and has 'auto' samples stays 'auto' here: those samples are
+        // detected (STRANDEDNESS_DETECT) and the group is resolved after detection, with the same rule.
         def strand = metatReads.collect { row -> row[0].strandedness }.unique()
         metatReads.groupBy { row -> row[0].id }.each { sample, srows ->
             if (srows.collect { row -> row[0].strandedness }.unique().size() > 1) {
                 errors << "Sample '${sample}' (group '${group}'): its read rows disagree on strandedness"
             }
         }
-        if (strand.size() > 1) {
+        groupMetatSamples[group] = metatReads.collect { row -> row[0].id }.unique().size()
+        groupDetect[group] = 'auto' in strand && !groupHasAsm[group].metatranscriptome
+        if (groupDetect[group]) {
+            groupStrandedness[group] = 'auto'
+        } else if (strand.size() > 1) {
             warnings << "Group '${group}': metatranscriptome samples disagree on strandedness (${strand.join(', ')}); assembling as unstranded"
             groupStrandedness[group] = 'unstranded'
         } else {
@@ -297,9 +308,45 @@ def validateSamplesheet(List rows) {
     def out = rows.collect { row ->
         def (meta, fq1, fq2, asm, gff) = row
         def assemble = isSetValue(fq1) && !groupHasAsm[meta.group][meta.type]
-        [meta + [single_end: false, group_strandedness: groupStrandedness[meta.group], assemble: assemble], fq1, fq2, asm, gff]
+        // detect: an 'auto' metaT sample whose group assembles its metatranscriptome (strandedness decides how)
+        def detect   = assemble && meta.type == 'metatranscriptome' && meta.strandedness == 'auto'
+        [meta + [single_end: false, group_strandedness: groupStrandedness[meta.group], assemble: assemble,
+                 detect_strandedness: detect, group_detect: groupDetect[meta.group],
+                 group_metat_samples: groupMetatSamples[meta.group]], fq1, fq2, asm, gff]
     }
     return [rows: out, warnings: warnings]
+}
+
+//
+// Strandedness of one sample from salmon's lib_format_counts.json (parsed into a map) of a detection run against
+// sense-oriented metagenome CDS (STRANDEDNESS_DETECT). Concordant pairs only: ISF = read 1 on the sense strand,
+// ISR = antisense; orphan mates (SF/SR) mix read 1 and read 2, so they say nothing. nf-core/rnaseq's rule:
+// a strand share >= stranded_threshold -> forward/reverse; shares within unstranded_threshold of each other ->
+// unstranded; anything else, or fewer than min_pairs pairs, is undetermined and processed as unstranded.
+// Returns [strandedness, determined, pairs, sense_pct].
+//
+def strandednessFromSalmon(Map counts, double stranded_threshold, double unstranded_threshold, long min_pairs = 1000) {
+    def sense     = (counts?.ISF ?: 0) as long
+    def antisense = (counts?.ISR ?: 0) as long
+    def pairs     = sense + antisense
+    if (pairs < min_pairs) {
+        return [strandedness: 'unstranded', determined: false, pairs: pairs, sense_pct: pairs ? 100.0 * sense / pairs : null]
+    }
+    def f = sense / (pairs as double)
+    def r = antisense / (pairs as double)
+    def strandedness = f >= stranded_threshold ? 'forward'
+        : r >= stranded_threshold ? 'reverse'
+        : Math.abs(f - r) <= unstranded_threshold ? 'unstranded'
+        : null
+    return [strandedness: strandedness ?: 'unstranded', determined: strandedness != null, pairs: pairs, sense_pct: 100.0 * f]
+}
+
+//
+// Read a lib_format_counts.json into a map; an empty or missing file (stub runs) gives an empty map
+//
+def readLibFormatCounts(json) {
+    def text = json ? file(json.toString()).text.trim() : ''
+    return text ? (new groovy.json.JsonSlurper().parseText(text) as Map) : [:]
 }
 
 //

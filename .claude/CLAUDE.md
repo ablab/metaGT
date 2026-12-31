@@ -28,16 +28,17 @@ merged from the local `TEMPLATE` branch so `nf-core pipelines sync` works). v1 c
 
 `main.nf` · `workflows/metagt.nf` (pipeline logic) · `subworkflows/local/assembly` (per-group read concatenation,
 metaSPAdes/rnaSPAdes, PREPARE_ASSEMBLY) · `subworkflows/local/utils_nfcore_metagt_pipeline` (init/completion,
-`validateSamplesheet()` with nf-test function tests) · `modules/local/*` (prepare_assembly, extract_transcripts,
+`validateSamplesheet()`, `strandednessFromSalmon()`, with nf-test function tests) · `modules/local/*` (prepare_assembly, strandedness_reference, strandedness_detect, extract_transcripts,
 catalogue_prepare, mmseqs_easylinclust, catalogue_finalize, merge_counts) · `modules/nf-core/*` (cat/fastq, spades,
 pyrodigal, minimap2/align, transdecoder/longorf+predict, salmon/index+quant, fastqc, multiqc; tracked in
-`modules.json`) · `bin/metagt_*.py` (helpers: prepare_assembly, extract = correction, catalogue, merge_counts) ·
+`modules.json`) · `bin/metagt_*.py` (helpers: prepare_assembly, strandedness, extract = correction, catalogue, merge_counts) ·
 `conf/{base,modules,test,test_full}.config` · `nextflow_schema.json` + `assets/schema_input.json` · `tests/`:
 `default.nf.test`, `provided_assemblies.nf.test`, `two_groups.nf.test`, `stub.nf.test` (pipeline tests on `assets/test`), `python/` (pytest for bin/), `github/` (metagt_eval.py, evaluate_v2.py),
 `baseline_v1/`, `data/`.
 
-Data flow per group: reads → (CAT_FASTQ) → SPADES_METAG / SPADES_METAT → PREPARE_ASSEMBLY → PYRODIGAL (unless a GFF
-is provided) → MINIMAP2_ALIGN (transcripts → contigs) → EXTRACT_TRANSCRIPTS (selected CDS + metaG-absent segments) →
+Data flow per group: reads → (CAT_FASTQ) → SPADES_METAG → PREPARE_ASSEMBLY → PYRODIGAL (unless a GFF is provided) →
+strandedness detection for `auto` samples (STRANDEDNESS_REFERENCE → SALMON_INDEX_STRANDEDNESS → STRANDEDNESS_DETECT;
+decision in `strandednessFromSalmon`) → SPADES_METAT (waits for it) → PREPARE_ASSEMBLY → MINIMAP2_ALIGN (transcripts → contigs) → EXTRACT_TRANSCRIPTS (selected CDS + metaG-absent segments) →
 TRANSDECODER (segments) → CATALOGUE_PREPARE → MMSEQS_EASYLINCLUST → CATALOGUE_FINALIZE → SALMON_INDEX → SALMON_QUANT
 (every metaT sample) → MERGE_COUNTS → MultiQC.
 

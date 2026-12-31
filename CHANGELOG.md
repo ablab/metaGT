@@ -19,6 +19,13 @@ Re-implementation of metaGT v1.0.0 (the last v1 release; the paper's description
 - Per-group co-assembly: all metagenome pairs → one metaSPAdes run, all metatranscriptome pairs → one rnaSPAdes run.
 - Every metatranscriptome sample is quantified; merged `counts.tsv` / `tpm.tsv` per group (v1 quantified one sample, B2).
 - Strandedness support: rnaSPAdes `--ss`, sense-only CDS coverage, single-strand ORF calling, salmon library type.
+- Strandedness detection for `auto` (the default), as in nf-core/rnaseq: the first 1M pairs of each sample are mapped
+  with salmon to the group's metagenome CDS in sense orientation, and the share of pairs on the sense strand decides
+  `forward` / `reverse` / `unstranded` (`--stranded_threshold` 0.8, `--unstranded_threshold` 0.1). rnaSPAdes waits for
+  the result, so stranded libraries are assembled and processed as stranded without being declared. On HumanGut
+  (reverse-stranded) detection found 96.8% antisense pairs; stranded processing gave a 14% smaller catalogue (no
+  antisense ORFs) and 25.4% vs 23.8% of reads mapped by salmon. Groups with a provided metatranscriptome assembly are
+  not detected (`auto` = unstranded there). Results in `strandedness/` and MultiQC.
 - Catalogue outputs: `catalogue.fna/.faa/.tsv` with provenance (label, contig, coverage, supporting transcripts,
   cluster members); extraction tables per transcript and per CDS; MultiQC table.
 - Short partial CDS filter (O11): partial metagenome CDS (running off a contig end) shorter than `--min_partial_cds_len`

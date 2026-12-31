@@ -1,6 +1,8 @@
-# HumanGut (as HumanGut.yaml) run as a stranded library: the metatranscriptome library is reverse-stranded (salmon
-# detects ISR), so strandedness=reverse exercises the stranded path on real data: rnaSPAdes --ss, CDS coverage from
-# sense alignments only, single-strand ORF calling, salmon -l ISR. HumanGut.yaml covers the default `auto` (unstranded).
+# HumanGut (as HumanGut.yaml) with strandedness=auto, the default: the metatranscriptome library is reverse-stranded,
+# so this tests strandedness detection (salmon on the first 1M pairs against the metagenome CDS: 96.8% antisense ->
+# reverse) and the stranded path on real data: rnaSPAdes --ss, CDS coverage from sense alignments only, single-strand
+# ORF calling, salmon -l ISR. HumanGut.yaml declares the library unstranded, which keeps a real-data test of that path.
+# Results must equal those of strandedness=reverse (the baselines below were set with reverse declared).
 # No truth: completeness vs the predicted metagenome CDS, salmon vs minimap2 + featureCounts (evaluate_v2.py).
 # Baselines and performance: release defaults, first run from scratch with run_pipeline.py on 46031a1 (2026-12-31,
 # lightly loaded host). Against HumanGut.yaml: fewer ORFs (single-strand ORF calling), salmon maps 25.4% vs 23.8%.

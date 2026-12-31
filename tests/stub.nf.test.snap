@@ -1,5 +1,5 @@
 {
-    "lanes, co-assembly of several metagenome runs, stranded and unstranded groups, provided assemblies": {
+    "lanes, co-assembly of several metagenome runs, strandedness detection, provided assemblies": {
         "content": [
             {
                 "CATALOGUE_FINALIZE": {
@@ -44,6 +44,9 @@
                 "SALMON_INDEX": {
                     "salmon": "2.11.0"
                 },
+                "SALMON_INDEX_STRANDEDNESS": {
+                    "salmon": "2.11.0"
+                },
                 "SALMON_QUANT": {
                     "salmon": "2.11.0"
                 },
@@ -52,6 +55,12 @@
                 },
                 "SPADES_METAT": {
                     "spades": "4.3.0"
+                },
+                "STRANDEDNESS_DETECT": {
+                    "salmon": "2.11.0"
+                },
+                "STRANDEDNESS_REFERENCE": {
+                    "python": "3.9.5"
                 },
                 "TRANSDECODER_LONGORF": {
                     "transdecoder": "5.7.1"
@@ -79,9 +88,12 @@
                 "PREPARE_METAT": 2,
                 "PYRODIGAL": 1,
                 "SALMON_INDEX": 2,
+                "SALMON_INDEX_STRANDEDNESS": 1,
                 "SALMON_QUANT": 3,
                 "SPADES_METAG": 1,
                 "SPADES_METAT": 1,
+                "STRANDEDNESS_DETECT": 1,
+                "STRANDEDNESS_REFERENCE": 1,
                 "TRANSDECODER_LONGORF": 2,
                 "TRANSDECODER_PREDICT": 2
             },
@@ -158,10 +170,14 @@
                 "quantification/g2/g2.counts.tsv",
                 "quantification/g2/g2.quant_summary.tsv",
                 "quantification/g2/g2.tpm.tsv",
-                "quantification/g2/g2_T3"
+                "quantification/g2/g2_T3",
+                "strandedness",
+                "strandedness/g1",
+                "strandedness/g1/g1_T2.lib_format_counts.json",
+                "strandedness/strandedness.tsv"
             ]
         ],
-        "timestamp": "2026-12-31T02:05:56.087547276",
+        "timestamp": "2026-12-31T14:17:32.232149499",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

@@ -77,6 +77,32 @@
                 }
             }
         },
+        "strandedness_options": {
+            "title": "Strandedness detection",
+            "type": "object",
+            "fa_icon": "fas fa-exchange-alt",
+            "description": "How samples with strandedness 'auto' are classified (groups that assemble their metatranscriptome).",
+            "properties": {
+                "stranded_threshold": {
+                    "type": "number",
+                    "default": 0.8,
+                    "minimum": 0.5,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-percentage",
+                    "description": "Share of read pairs on one strand of the metagenome CDS above which an 'auto' sample is forward or reverse stranded.",
+                    "help_text": "Detection maps the first 1M read pairs of each 'auto' sample to its group's metagenome CDS in sense orientation (salmon -l A). Pairs with read 1 on the sense strand count as forward, on the antisense strand as reverse (dUTP). Same rule and default as nf-core/rnaseq."
+                },
+                "unstranded_threshold": {
+                    "type": "number",
+                    "default": 0.1,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-percentage",
+                    "description": "Largest difference between the forward and reverse shares for which an 'auto' sample is unstranded.",
+                    "help_text": "Samples between the two thresholds, or with fewer than 1,000 pairs on metagenome CDS, are undetermined: they are processed as unstranded, with a warning."
+                }
+            }
+        },
         "transcript_extraction_options": {
             "title": "Transcript extraction options",
             "type": "object",
@@ -339,6 +365,9 @@
     "allOf": [
         {
             "$ref": "#/$defs/input_output_options"
+        },
+        {
+            "$ref": "#/$defs/strandedness_options"
         },
         {
             "$ref": "#/$defs/transcript_extraction_options"

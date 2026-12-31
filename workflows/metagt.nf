@@ -6,7 +6,6 @@
 include { FASTQC                 } from '../modules/nf-core/fastqc/main'
 include { MULTIQC                } from '../modules/nf-core/multiqc/main'
 include { ASSEMBLY               } from '../subworkflows/local/assembly'
-include { PYRODIGAL              } from '../modules/nf-core/pyrodigal/main'
 include { MINIMAP2_ALIGN         } from '../modules/nf-core/minimap2/align/main'
 include { EXTRACT_TRANSCRIPTS    } from '../modules/local/extract_transcripts'
 include { TRANSDECODER_LONGORF   } from '../modules/nf-core/transdecoder/longorf/main'
@@ -36,6 +35,8 @@ workflow METAGT {
     multiqc_logo
     multiqc_methods_description
     outdir
+    stranded_threshold   // strandedness detection: strand share for forward/reverse
+    unstranded_threshold // strandedness detection: largest sense/antisense difference for unstranded
 
     main:
 
@@ -60,19 +61,11 @@ workflow METAGT {
     FASTQC(ch_reads)
 
     //
-    // SUBWORKFLOW: per-group co-assembly (metaSPAdes, rnaSPAdes) and per-sample metaT reads
+    // SUBWORKFLOW: per-group co-assembly (metaSPAdes, rnaSPAdes), gene calling on the metagenome (pyrodigal unless
+    // a GFF is provided), strandedness detection for 'auto' samples, and per-sample metaT reads
     //
-    ASSEMBLY(ch_samplesheet)
-
-    //
-    // MODULE: gene prediction on metagenome assemblies without a provided GFF (pyrodigal -p meta, plan D3)
-    //
-    def ch_metag = ASSEMBLY.out.metag_assembly.branch { _meta, _fa, gff ->
-        provided: gff
-        predict : true
-    }
-    PYRODIGAL(ch_metag.predict.map { meta, fa, _gff -> [meta, fa] }, 'gff')
-    def ch_genes = ch_metag.provided.map { meta, _fa, gff -> [meta, gff] }.mix(PYRODIGAL.out.annotations)
+    ASSEMBLY(ch_samplesheet, stranded_threshold, unstranded_threshold, outdir)
+    def ch_genes = ASSEMBLY.out.genes
 
     //
     // MODULE: align each group's transcripts to its metagenome contigs (sorted + indexed BAM)
@@ -193,6 +186,7 @@ workflow METAGT {
         }
         .collectFile(name: 'metagt_catalogue_mqc.tsv', newLine: true, sort: true, seed: mqc_header)
     ch_multiqc_files = ch_multiqc_files.mix(ch_catalogue_mqc)
+    ch_multiqc_files = ch_multiqc_files.mix(ASSEMBLY.out.strandedness_mqc)
 
     //
     // Collate and save software versions

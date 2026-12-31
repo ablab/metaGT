@@ -31,11 +31,13 @@ Planned v2 steps:
 2. Metagenome (co-)assembly ([`metaSPAdes`](https://github.com/ablab/spades)) and metatranscriptome (co-)assembly
    ([`rnaSPAdes`](https://github.com/ablab/spades)) from paired-end reads
 3. Gene prediction on the metagenome ([`pyrodigal`](https://github.com/althonos/pyrodigal))
-4. Transcript-to-metagenome alignment ([`minimap2`](https://github.com/lh3/minimap2)) and CDS extraction
-5. ORFs from transcript sequence absent from the metagenome ([`TransDecoder`](https://github.com/TransDecoder/TransDecoder) or pyrodigal)
-6. Dereplication ([`MMseqs2`](https://github.com/soedinglab/MMseqs2))
-7. Quantification per sample and a merged count matrix ([`salmon`](https://github.com/COMBINE-lab/salmon))
-8. Report ([`MultiQC`](http://multiqc.info/))
+4. Strandedness detection for `auto` samples, before the metatranscriptome assembly (salmon on a read subsample
+   against the metagenome genes)
+5. Transcript-to-metagenome alignment ([`minimap2`](https://github.com/lh3/minimap2)) and CDS extraction
+6. ORFs from transcript sequence absent from the metagenome ([`TransDecoder`](https://github.com/TransDecoder/TransDecoder) or pyrodigal)
+7. Dereplication ([`MMseqs2`](https://github.com/soedinglab/MMseqs2))
+8. Quantification per sample and a merged count matrix ([`salmon`](https://github.com/COMBINE-lab/salmon))
+9. Report ([`MultiQC`](http://multiqc.info/))
 
 ## Usage
 

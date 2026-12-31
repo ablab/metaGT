@@ -38,6 +38,9 @@
                 "SALMON_INDEX": {
                     "salmon": "2.11.0"
                 },
+                "SALMON_INDEX_STRANDEDNESS": {
+                    "salmon": "2.11.0"
+                },
                 "SALMON_QUANT": {
                     "salmon": "2.11.0"
                 },
@@ -46,6 +49,12 @@
                 },
                 "SPADES_METAT": {
                     "spades": "4.3.0"
+                },
+                "STRANDEDNESS_DETECT": {
+                    "salmon": "2.11.0"
+                },
+                "STRANDEDNESS_REFERENCE": {
+                    "python": "3.9.5"
                 },
                 "TRANSDECODER_LONGORF": {
                     "transdecoder": "5.7.1"
@@ -115,6 +124,7 @@
                 "multiqc/multiqc_data/multiqc_fastqc.txt",
                 "multiqc/multiqc_data/multiqc_general_stats.txt",
                 "multiqc/multiqc_data/multiqc_metagt_catalogue.txt",
+                "multiqc/multiqc_data/multiqc_metagt_strandedness.txt",
                 "multiqc/multiqc_data/multiqc_salmon.txt",
                 "multiqc/multiqc_data/multiqc_software_versions.txt",
                 "multiqc/multiqc_data/multiqc_sources.txt",
@@ -131,6 +141,7 @@
                 "multiqc/multiqc_plots/pdf/fastqc_sequence_counts_plot-pct.pdf",
                 "multiqc/multiqc_plots/pdf/fastqc_sequence_duplication_levels_plot.pdf",
                 "multiqc/multiqc_plots/pdf/metagt_catalogue.pdf",
+                "multiqc/multiqc_plots/pdf/metagt_strandedness.pdf",
                 "multiqc/multiqc_plots/pdf/salmon_plot.pdf",
                 "multiqc/multiqc_plots/png",
                 "multiqc/multiqc_plots/png/fastqc-status-check-heatmap.png",
@@ -143,6 +154,7 @@
                 "multiqc/multiqc_plots/png/fastqc_sequence_counts_plot-pct.png",
                 "multiqc/multiqc_plots/png/fastqc_sequence_duplication_levels_plot.png",
                 "multiqc/multiqc_plots/png/metagt_catalogue.png",
+                "multiqc/multiqc_plots/png/metagt_strandedness.png",
                 "multiqc/multiqc_plots/png/salmon_plot.png",
                 "multiqc/multiqc_plots/svg",
                 "multiqc/multiqc_plots/svg/fastqc-status-check-heatmap.svg",
@@ -155,6 +167,7 @@
                 "multiqc/multiqc_plots/svg/fastqc_sequence_counts_plot-pct.svg",
                 "multiqc/multiqc_plots/svg/fastqc_sequence_duplication_levels_plot.svg",
                 "multiqc/multiqc_plots/svg/metagt_catalogue.svg",
+                "multiqc/multiqc_plots/svg/metagt_strandedness.svg",
                 "multiqc/multiqc_plots/svg/salmon_plot.svg",
                 "multiqc/multiqc_report.html",
                 "pipeline_info",
@@ -196,7 +209,12 @@
                 "quantification/group1/group1_metaT_S2/logs",
                 "quantification/group1/group1_metaT_S2/logs/salmon_quant.log",
                 "quantification/group1/group1_metaT_S2/quant.genes.sf",
-                "quantification/group1/group1_metaT_S2/quant.sf"
+                "quantification/group1/group1_metaT_S2/quant.sf",
+                "strandedness",
+                "strandedness/group1",
+                "strandedness/group1/group1_metaT_S1.lib_format_counts.json",
+                "strandedness/group1/group1_metaT_S2.lib_format_counts.json",
+                "strandedness/strandedness.tsv"
             ],
             [
                 "group1.metagenome.assembly.gfa.gz:md5,49511a9710c5a5c500e2fd0a64afcd75",
@@ -225,6 +243,7 @@
                 "multiqc_fastqc.txt:md5,0225997e3ffb7562af21e3bbb628dee7",
                 "multiqc_general_stats.txt:md5,4b8ebad1322eaef2421d7081ec22d0db",
                 "multiqc_metagt_catalogue.txt:md5,f9e4d1d2fdf90cb006917dde6697da34",
+                "multiqc_metagt_strandedness.txt:md5,5f40c89236136203b263bd74c6805661",
                 "salmon_plot.txt:md5,ba4e61e8a6d210945b5d097410239c86",
                 "group1.counts.tsv:md5,771bfa91c7872dd0470890da68695951",
                 "group1.quant_summary.tsv:md5,a73b44f87e867e9a1985220068a3fc57",
@@ -234,7 +253,7 @@
                 "fld.gz:md5,e6c637273ae2782cdfa862357a0d47dd",
                 "observed_bias.gz:md5,f1d3ff8443297732862df21dc4e57262",
                 "observed_bias_3p.gz:md5,f1d3ff8443297732862df21dc4e57262",
-                "cmd_info.json:md5,c2285bdd38a0e886a9abb8398f1d2cdc",
+                "cmd_info.json:md5,ce4c887ad0046593669eec4afbaed611",
                 "flenDist.txt:md5,a93786bef75490a5a0eb437422229950",
                 "lib_format_counts.json:md5,b43d6fd38bdabd0abb98d009d5389e50",
                 "quant.genes.sf:md5,a3dacfdbd429aec4fd3a94f513489d1e",
@@ -244,14 +263,17 @@
                 "fld.gz:md5,9bb60e37329ff9787564a0c6cec6cbf6",
                 "observed_bias.gz:md5,f1d3ff8443297732862df21dc4e57262",
                 "observed_bias_3p.gz:md5,f1d3ff8443297732862df21dc4e57262",
-                "cmd_info.json:md5,5019a9568586b6cc4022860e675ebf5b",
+                "cmd_info.json:md5,1756eb7561668eb78aac466a48696ff7",
                 "flenDist.txt:md5,69711689abccc522cc4cebc326624448",
                 "lib_format_counts.json:md5,ee454d0fe537487a85ad657943535f90",
                 "quant.genes.sf:md5,61089df62aba3ce63b817c61c43aa1ff",
-                "quant.sf:md5,feb3fd82a7706541c2a5a4d9d1f28d4e"
+                "quant.sf:md5,feb3fd82a7706541c2a5a4d9d1f28d4e",
+                "group1_metaT_S1.lib_format_counts.json:md5,f65f5b7ee470ebaa9c6516f7871a99b2",
+                "group1_metaT_S2.lib_format_counts.json:md5,435fe74b73d538eb08119dedc0e5f0f5",
+                "strandedness.tsv:md5,77058799e34033439b9ab566ca6b28ad"
             ]
         ],
-        "timestamp": "2026-12-30T19:31:23.255967886",
+        "timestamp": "2026-12-31T14:20:28.340045079",
         "meta": {
             "nf-test": "0.9.5",
             "nextflow": "26.10.7"

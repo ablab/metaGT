@@ -27,6 +27,9 @@ nextflow_function {
                 { assert function.result.rows.size() == 3 },
                 { assert function.result.warnings == [] },
                 { assert function.result.rows.every { row -> row[0].assemble && !row[0].single_end && row[0].group_strandedness == 'auto' } },
+                // the group assembles its metatranscriptome, so its 'auto' samples are detected
+                { assert function.result.rows.collectEntries { row -> [row[0].id, row[0].detect_strandedness] } == [G1: false, T1: true, T2: true] },
+                { assert function.result.rows.every { row -> row[0].group_detect && row[0].group_metat_samples == 2 } },
             )
         }
     }
@@ -49,6 +52,8 @@ nextflow_function {
             assertAll(
                 { assert function.success },
                 { assert assemble == [A: false, G1: false, TA: false, T1: false] },
+                // metatranscriptome provided: no detection, 'auto' stays (processed as unstranded, salmon detects)
+                { assert function.result.rows.every { row -> !row[0].detect_strandedness && !row[0].group_detect && row[0].group_strandedness == 'auto' } },
                 { assert function.result.warnings.size() == 1 },
                 { assert function.result.warnings[0].contains("metagenome reads are ignored") },
             )
@@ -75,6 +80,35 @@ nextflow_function {
                 { assert function.success },
                 { assert strand == [G1: 'reverse', T1: 'reverse', G2: 'unstranded', T2: 'unstranded', T3: 'unstranded'] },
                 { assert function.result.warnings.any { w -> w.contains("Group 'g2'") && w.contains("assembling as unstranded") } },
+            )
+        }
+    }
+
+    test("auto next to declared samples: resolved after detection when the group assembles, unstranded otherwise") {
+        when {
+            function {
+                """
+                input[0] = [
+                    [[id:'G1', group:'g1', type:'metagenome',        strandedness:'auto'],    'g1_R1.fq', 'g1_R2.fq', [], []],
+                    [[id:'T1', group:'g1', type:'metatranscriptome', strandedness:'reverse'], 't1_R1.fq', 't1_R2.fq', [], []],
+                    [[id:'T2', group:'g1', type:'metatranscriptome', strandedness:'auto'],    't2_R1.fq', 't2_R2.fq', [], []],
+                    [[id:'G2', group:'g2', type:'metagenome',        strandedness:'auto'],    'g2_R1.fq', 'g2_R2.fq', [], []],
+                    [[id:'TA', group:'g2', type:'metatranscriptome', strandedness:'auto'],    [], [], 'transcripts.fa', []],
+                    [[id:'T3', group:'g2', type:'metatranscriptome', strandedness:'reverse'], 't3_R1.fq', 't3_R2.fq', [], []],
+                    [[id:'T4', group:'g2', type:'metatranscriptome', strandedness:'auto'],    't4_R1.fq', 't4_R2.fq', [], []],
+                ]
+                """
+            }
+        }
+        then {
+            def rows = function.result.rows.collectEntries { row -> [row[0].id, row[0]] }
+            assertAll(
+                { assert function.success },
+                { assert rows.T1.group_strandedness == 'auto' && rows.T1.group_detect && !rows.T1.detect_strandedness },
+                { assert rows.T2.detect_strandedness && rows.T2.group_metat_samples == 2 },
+                { assert rows.T3.group_strandedness == 'unstranded' && !rows.T3.group_detect && !rows.T4.detect_strandedness },
+                { assert function.result.warnings.size() == 1 },
+                { assert function.result.warnings[0].contains("Group 'g2'") && function.result.warnings[0].contains("assembling as unstranded") },
             )
         }
     }

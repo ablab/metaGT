@@ -62,14 +62,27 @@ warning). For a stranded group:
 - rnaSPAdes runs with `--ss fr|rf`, so transcripts come out in sense orientation;
 - only sense alignments count as coverage of a metagenome CDS;
 - ORFs are called on the transcript strand only;
-- salmon uses the matching library type (`auto` lets salmon detect it).
+- salmon uses the matching library type.
 
-`auto` (the default) does not detect strandedness before assembly: the group is assembled and extracted as
-unstranded, and only salmon detects the library type. Declare `forward` or `reverse` for a stranded library; on
-the reverse-stranded HumanGut data this gave a 14% smaller catalogue (no antisense ORFs) and 1.6 points more reads
-mapped by salmon.
+`auto` (the default) is detected before the metatranscriptome is assembled, as in nf-core/rnaseq:
 
-A **provided** metatranscriptome assembly in a stranded group must also be in sense orientation.
+- the first 1M read pairs of each `auto` sample are mapped with salmon (`-l A`) to the group's metagenome CDS, which
+  are in sense orientation (pyrodigal calls, or the provided GFF; at most 100 Mbp of CDS, longest contigs first);
+- if at least `--stranded_threshold` (0.8) of the pairs have read 1 on the sense strand, the sample is `forward`; on
+  the antisense strand, `reverse`; if the two shares are within `--unstranded_threshold` (0.1) of each other, it is
+  `unstranded`;
+- anything in between, or fewer than 1,000 pairs on metagenome CDS, is undetermined: the sample is processed as
+  unstranded, with a warning;
+- the detected value then counts as declared, so the group's rnaSPAdes run waits for it (the metagenome must be
+  assembled and its genes called first) and samples that disagree fall back to unstranded.
+
+The results are in `strandedness/` and in the MultiQC report. On the reverse-stranded HumanGut data detection found
+96.8% of pairs antisense (`reverse`); processing it as stranded gave a 14% smaller catalogue (no antisense ORFs) and
+1.6 points more reads mapped by salmon than processing it as unstranded.
+
+Detection runs only for groups that assemble their metatranscriptome. With a **provided** metatranscriptome assembly,
+`auto` is processed as unstranded (salmon still detects the library type for quantification); declare `forward` or
+`reverse` only if the provided assembly is strand-specific, since its transcripts must then be in sense orientation.
 
 ### Shortcut flags (one group, no samplesheet)
 
