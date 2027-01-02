@@ -9,16 +9,16 @@ nextflow_pipeline {
     test("repeated names under identical inner directories stay separate and unique names stay unchanged") {
         when {
             def root = new File("${launchDir}/reads")
+            params {
+                outdir = "$outputDir"
+                rna_reads = "${root}/*/data/*_R{1,2}.fq"
+            }
             ['1/data/reads', '2/data/reads', '2/data/other'].each { stem ->
                 [1, 2].each { mate ->
                     def fq = new File(root, "${stem}_R${mate}.fq")
                     fq.parentFile.mkdirs()
                     fq.text = ''
                 }
-            }
-            params {
-                outdir = "$outputDir"
-                rna_reads = "${root}/*/data/*_R{1,2}.fq"
             }
         }
         then {
@@ -33,20 +33,23 @@ nextflow_pipeline {
                 { assert rows[1][4].endsWith('/2/data/reads_R2.fq') },
                 { assert runs.count { it.contains(':SALMON_QUANT ') } == 3 },
                 { assert !runs.any { it.contains(':CAT_FASTQ_SAMPLE ') } },
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/metagt_software_mqc_versions.yml")
+                ).match() },
             )
         }
     }
 
     test("equally many R1 and R2 files in different directories are still orphans") {
         when {
+            params {
+                outdir = "$outputDir"
+                dna_reads = "${launchDir}/reads/*/reads_R{1,2}.fq"
+            }
             [1, 2].each { mate ->
                 def fq = new File("${launchDir}/reads/${mate}/reads_R${mate}.fq")
                 fq.parentFile.mkdirs()
                 fq.text = ''
-            }
-            params {
-                outdir = "$outputDir"
-                dna_reads = "${launchDir}/reads/*/reads_R{1,2}.fq"
             }
         }
         then {
@@ -57,16 +60,16 @@ nextflow_pipeline {
 
     test("a directory prefix must not merge a sample with an existing file stem") {
         when {
+            params {
+                outdir = "$outputDir"
+                rna_reads = "${launchDir}/reads/*/*_R{1,2}.fq"
+            }
             ['a/reads', 'b/reads', 'c/a_reads'].each { stem ->
                 [1, 2].each { mate ->
                     def fq = new File("${launchDir}/reads/${stem}_R${mate}.fq")
                     fq.parentFile.mkdirs()
                     fq.text = ''
                 }
-            }
-            params {
-                outdir = "$outputDir"
-                rna_reads = "${launchDir}/reads/*/*_R{1,2}.fq"
             }
         }
         then {

@@ -1,0 +1,76 @@
+{
+    "repeated names under identical inner directories stay separate and unique names stay unchanged": {
+        "content": [
+            {
+                "CATALOGUE_FINALIZE": {
+                    "python": "3.9.5"
+                },
+                "CATALOGUE_PREPARE": {
+                    "python": "3.9.5"
+                },
+                "CAT_FASTQ_METAT": {
+                    "cat": 9.5
+                },
+                "EXTRACT_TRANSCRIPTS": {
+                    "pysam": "0.24.1"
+                },
+                "FASTQC": {
+                    "fastqc": "0.13.0"
+                },
+                "MERGE_COUNTS": {
+                    "python": "3.9.5"
+                },
+                "MINIMAP2_ALIGN": {
+                    "minimap2": "2.30-r1287"
+                },
+                "MMSEQS_EASYLINCLUST": {
+                    "mmseqs2": "20.ae60e"
+                },
+                "PREPARE_METAG": {
+                    "python": "3.9.5"
+                },
+                "PREPARE_METAT": {
+                    "python": "3.9.5"
+                },
+                "PYRODIGAL": {
+                    "pyrodigal": "3.7.1"
+                },
+                "SALMON_INDEX": {
+                    "salmon": "2.11.0"
+                },
+                "SALMON_INDEX_STRANDEDNESS": {
+                    "salmon": "2.11.0"
+                },
+                "SALMON_QUANT": {
+                    "salmon": "2.11.0"
+                },
+                "SPADES_METAG": {
+                    "spades": "4.3.0"
+                },
+                "SPADES_METAT": {
+                    "spades": "4.3.0"
+                },
+                "STRANDEDNESS_DETECT": {
+                    "salmon": "2.11.0"
+                },
+                "STRANDEDNESS_REFERENCE": {
+                    "python": "3.9.5"
+                },
+                "TRANSDECODER_LONGORF": {
+                    "transdecoder": "5.7.1"
+                },
+                "TRANSDECODER_PREDICT": {
+                    "transdecoder": "5.7.1"
+                },
+                "Workflow": {
+                    "ablab/metagt": "v2.0.0"
+                }
+            }
+        ],
+        "timestamp": "2027-01-02T21:52:50.185947863",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}
