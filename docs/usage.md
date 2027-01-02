@@ -94,8 +94,11 @@ nextflow run ablab/metagt -profile docker --outdir results \
     --rna_reads 'data/rna_*_R{1,2}.fastq.gz' --rna_strandedness reverse
 ```
 
-- `--dna_reads` / `--rna_reads`: paired reads as a glob with `{1,2}`. Each pair is one sample; the sample name is
-  the file name up to the `{1,2}` position.
+- `--dna_reads` / `--rna_reads` accept a glob with `{1,2}` in the file name. Each pair must be in the same directory.
+  Each pair becomes one sample, named from the part before `{1,2}` with a trailing `_R`, `_` or `.` removed.
+  If a name repeats, metaGT prefixes it with enough parent directories to distinguish the samples. For example,
+  `1/data/reads_R{1,2}.fastq` and `2/data/reads_R{1,2}.fastq` become `1_data_reads` and `2_data_reads`.
+  Use `--input` to choose names explicitly or combine several runs of one sample.
 - `--genome` / `--transcriptome`: provided assemblies instead of reads (`--rna_reads` are still needed for quantification).
 - `--rna_strandedness`: as the samplesheet column.
 

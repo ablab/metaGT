@@ -157,31 +157,55 @@ workflow PIPELINE_COMPLETION {
 
 //
 // Read pairs from a glob with '{1,2}' (e.g. 'data/*_R{1,2}.fastq.gz') -> [[sample, R1, R2], ...], sorted by sample.
-// The sample name is the R1 file name without the part from the '{1,2}' position on (and a trailing '_R'/'_'/'.').
+// Keep unique file stems. For repeated stems include enough parent directories to distinguish the samples.
 //
 def readPairsFromGlob(String pattern, String flag) {
-    if (!pattern.contains('{1,2}')) {
-        error("${flag} must contain '{1,2}' marking the read number, e.g. 'data/*_R{1,2}.fastq.gz'")
+    def base = pattern.tokenize('/')[-1]
+    if (pattern.count('{1,2}') != 1 || !base.contains('{1,2}')) {
+        error("${flag} needs one '{1,2}' in the file name marking the read number, e.g. 'data/*_R{1,2}.fastq.gz'")
     }
     // files() returns a non-glob path even if it does not exist, so keep existing files only
-    def r1 = files(pattern.replace('{1,2}', '1')).findAll { f -> f.exists() }.sort { f -> f.name }
-    def r2 = files(pattern.replace('{1,2}', '2')).findAll { f -> f.exists() }.sort { f -> f.name }
-    if (!r1) {
+    def r1 = files(pattern.replace('{1,2}', '1')).findAll { f -> f.exists() }
+    def r2 = files(pattern.replace('{1,2}', '2')).findAll { f -> f.exists() }.toSet()
+    if (!r1 && !r2) {
         error("${flag}: no files match '${pattern}'")
     }
-    if (r1.size() != r2.size()) {
-        error("${flag}: ${r1.size()} read-1 files but ${r2.size()} read-2 files match '${pattern}' (paired-end reads only)")
-    }
-    def base   = pattern.tokenize('/')[-1]
+    // Match the exact sibling path. Equal numbers of R1 and R2 files can still hide orphan mates.
     def suffix = base.substring(base.indexOf('{1,2}') + 5)
-    return [r1, r2].transpose().collect { pair ->
-        def name = pair[0].name
-        def stem = name.substring(0, name.length() - suffix.length() - 1)
-        if (pair[1].name != stem + '2' + suffix) {
-            error("${flag}: cannot pair ${pair[0].name} with ${pair[1].name}")
+    def pairs = r1.collect { first ->
+        def stem = first.name.substring(0, first.name.length() - suffix.length() - 1)
+        def second = first.resolveSibling(stem + '2' + suffix)
+        if (!r2.remove(second)) {
+            error("${flag}: missing read 2 for '${first}' (expected '${second}')")
         }
-        [stem.replaceAll(/(_R|_|\.)$/, ''), pair[0], pair[1]]
+        [stem.replaceAll(/(_R|_|\.)$/, ''), first, second]
     }
+    if (r2) {
+        error("${flag}: missing read 1 for '${r2.first()}'")
+    }
+
+    def named = pairs.groupBy { pair -> pair[0] }.collectMany { sample, group ->
+        if (group.size() == 1) {
+            return group
+        }
+        def parents = group.collect { pair -> pair[1].parent.toString().tokenize('/') }
+        def maxDepth = parents.collect { parts -> parts.size() }.max()
+        def prefixes = (1..maxDepth).findResult { depth ->
+            def names = parents.collect { parts -> parts.takeRight(depth).join('_').replaceAll(/[^A-Za-z0-9_.-]/, '_') }
+            names.toSet().size() == group.size() ? names : null
+        }
+        if (!prefixes) {
+            error("${flag}: cannot distinguish samples named '${sample}'. Use --input to assign sample names.")
+        }
+        return group.withIndex().collect { pair, i -> [prefixes[i] + '_' + sample, pair[1], pair[2]] }
+    }
+    // A generated name can also collide with a unique file stem.
+    named.countBy { pair -> pair[0] }.each { sample, n ->
+        if (n > 1) {
+            error("${flag}: ambiguous sample name '${sample}'. Use --input to assign sample names.")
+        }
+    }
+    return named.sort { pair -> pair[0] }
 }
 
 //

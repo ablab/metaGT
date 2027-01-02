@@ -1,0 +1,77 @@
+nextflow_pipeline {
+
+    name "Test pipeline: shortcut read pairing"
+    script "../main.nf"
+    tag "pipeline"
+    tag "shortcut_reads"
+    options "-stub"
+
+    test("repeated names under identical inner directories stay separate and unique names stay unchanged") {
+        when {
+            def root = new File("${launchDir}/reads")
+            ['1/data/reads', '2/data/reads', '2/data/other'].each { stem ->
+                [1, 2].each { mate ->
+                    def fq = new File(root, "${stem}_R${mate}.fq")
+                    fq.parentFile.mkdirs()
+                    fq.text = ''
+                }
+            }
+            params {
+                outdir = "$outputDir"
+                rna_reads = "${root}/*/data/*_R{1,2}.fq"
+            }
+        }
+        then {
+            assert workflow.success
+            def rows = file("$outputDir/pipeline_info/samplesheet.generated.csv").readLines().drop(1)
+                .collect { it.split(',') }.findAll { it[2] == 'metatranscriptome' }
+            def runs = workflow.trace.succeeded()*.name
+            assertAll(
+                { assert rows.collect { it[0] } == ['1_data_reads', '2_data_reads', 'other'] },
+                { assert rows.every { new File(it[3]).parent == new File(it[4]).parent } },
+                { assert rows[0][3].endsWith('/1/data/reads_R1.fq') },
+                { assert rows[1][4].endsWith('/2/data/reads_R2.fq') },
+                { assert runs.count { it.contains(':SALMON_QUANT ') } == 3 },
+                { assert !runs.any { it.contains(':CAT_FASTQ_SAMPLE ') } },
+            )
+        }
+    }
+
+    test("equally many R1 and R2 files in different directories are still orphans") {
+        when {
+            [1, 2].each { mate ->
+                def fq = new File("${launchDir}/reads/${mate}/reads_R${mate}.fq")
+                fq.parentFile.mkdirs()
+                fq.text = ''
+            }
+            params {
+                outdir = "$outputDir"
+                dna_reads = "${launchDir}/reads/*/reads_R{1,2}.fq"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).any { it.contains('--dna_reads: missing read 2') }
+        }
+    }
+
+    test("a directory prefix must not merge a sample with an existing file stem") {
+        when {
+            ['a/reads', 'b/reads', 'c/a_reads'].each { stem ->
+                [1, 2].each { mate ->
+                    def fq = new File("${launchDir}/reads/${stem}_R${mate}.fq")
+                    fq.parentFile.mkdirs()
+                    fq.text = ''
+                }
+            }
+            params {
+                outdir = "$outputDir"
+                rna_reads = "${launchDir}/reads/*/*_R{1,2}.fq"
+            }
+        }
+        then {
+            assert workflow.failed
+            assert (workflow.stdout + workflow.stderr).any { it.contains("ambiguous sample name 'a_reads'") }
+        }
+    }
+}
