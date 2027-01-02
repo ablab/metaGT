@@ -1,0 +1,41 @@
+# Medium20 simulation of the metaGT paper (20 genomes; Zenodo 10.5281/zenodo.7152149, lab copy on /abga).
+# Replayed extraction and clustering from the mm_asm10s40 benchmark alignments and TransDecoder calls (e1b6995).
+# Excluded 22 opposite-strand ORFs before clustering and reran quantification and evaluation.
+# Performance comes from the original full runs.
+name: Medium20
+dataset: Medium20
+samplesheet: Medium20.csv
+profile: conda
+check_output_files:
+  - catalogue/{group}/{group}.catalogue.fna
+  - catalogue/{group}/{group}.catalogue.tsv
+  - quantification/{group}/{group}.counts.tsv
+  - quantification/{group}/{group}.tpm.tsv
+  - multiqc/multiqc_report.html
+tolerance:
+  default: 0.01
+  misassembly: 0.1 # small counts
+  performance: 0.25
+  performance.cpu_hours: 0.5 # CPU time from the trace swings with the host's load
+baselines:
+  catalogue:
+    entries: 47583
+    metaG_CDS: 43363
+    metaT_ORF: 3479
+    metaT_ORF_extends_metaG: 741
+  capture:
+    captured_95_pct: 63.61
+    unaligned: 10617
+  misassembly:
+    misassembled: 18
+  frame:
+    reverse_only_pct: 0
+  quant:
+    spearman: 0.925
+    spearman_detected: 0.9896
+  rnaSPAdes: # the input assembly: separates assembler changes from metaGT changes
+    capture:
+      captured_95_pct: 50.44
+  performance: # whole run from scratch (trace); checked one-sided (only an increase fails: +50% CPU-hours, +25% memory)
+    cpu_hours: 6.58 # median of the runs so far (5.47, 6.33, 6.82, 8.12): CPU time swings with the host's load
+    max_peak_rss_gb: 11.2

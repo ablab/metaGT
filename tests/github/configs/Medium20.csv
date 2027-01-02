@@ -1,0 +1,3 @@
+sample,group,type,fastq_1,fastq_2,assembly,gff,strandedness
+metaG,Medium20,metagenome,/abga/work/andreyp/data/meta/metaG/simulation/base20/Illumina_R1.fastq,/abga/work/andreyp/data/meta/metaG/simulation/base20/Illumina_R2.fastq,,,
+metaT,Medium20,metatranscriptome,/abga/work/andreyp/data/meta/metaT/simualtion/Base20_2/Illumina.simulated_1.fq.gz,/abga/work/andreyp/data/meta/metaT/simualtion/Base20_2/Illumina.simulated_2.fq.gz,,,

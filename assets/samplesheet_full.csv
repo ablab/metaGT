@@ -1,0 +1,3 @@
+sample,group,type,fastq_1,fastq_2,assembly,gff,strandedness
+metaG,medium20,metagenome,https://zenodo.org/records/7152149/files/medium20_metaG_R1.fastq.gz,https://zenodo.org/records/7152149/files/medium20_metaG_R2.fastq.gz,,,
+metaT,medium20,metatranscriptome,https://zenodo.org/records/7152149/files/medium20_metaT_1.fastq.gz,https://zenodo.org/records/7152149/files/medium20_metaT_2.fastq.gz,,,

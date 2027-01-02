@@ -1,0 +1,42 @@
+# HumanGut real data of the metaGT paper (HMP2: metagenome SRR5947833, metatranscriptome SRR5947907; lab copy on /abga).
+# The metatranscriptome is declared unstranded (it is reverse-stranded; HumanGut_stranded.yaml runs it as auto, which
+# detects reverse), so this test covers the unstranded path on real data: both strands for CDS coverage and ORFs,
+# salmon -l IU.
+# No truth: completeness vs the predicted metagenome CDS, salmon vs minimap2 + featureCounts (evaluate_v2.py).
+# Replayed extraction and clustering from the mm_asm10s40 benchmark alignments and TransDecoder calls (e1b6995).
+# Excluded 56 opposite-strand ORFs before clustering and reran quantification and evaluation.
+# Performance comes from the original full runs.
+name: HumanGut
+dataset: HumanGut
+samplesheet: HumanGut.csv
+profile: conda
+check_output_files:
+  - catalogue/{group}/{group}.catalogue.fna
+  - catalogue/{group}/{group}.catalogue.tsv
+  - quantification/{group}/{group}.counts.tsv
+  - quantification/{group}/{group}.tpm.tsv
+  - multiqc/multiqc_report.html
+tolerance:
+  default: 0.01
+  performance: 0.25
+  performance.cpu_hours: 0.5 # CPU time from the trace swings with the host's load
+baselines:
+  catalogue:
+    entries: 35790
+    metaG_CDS: 5297
+    metaT_ORF: 30336
+    metaT_ORF_extends_metaG: 157
+  capture:
+    captured_95_pct: 6.47
+    unaligned: 24222
+  frame:
+    reverse_only_pct: 0
+  quant_vs_featurecounts:
+    spearman_vs_featurecounts: 0.8842
+    spearman_complete: 0.921
+  rnaSPAdes: # the input assembly: separates assembler changes from metaGT changes
+    capture:
+      captured_95_pct: 4.19
+  performance: # whole run from scratch (trace); checked one-sided (only an increase fails: +50% CPU-hours, +25% memory)
+    cpu_hours: 2.72 # median of the runs so far (2.16, 2.45, 2.72, 2.73, 3.12): CPU time swings with the host's load
+    max_peak_rss_gb: 6

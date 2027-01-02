@@ -1,0 +1,47 @@
+repository_type: pipeline
+
+nf_core_version: 4.2.2
+
+lint:
+  files_unchanged:
+    - LICENSE # keeps the original authors' copyright line
+    - .github/workflows/branch.yml # repo is ablab/metaGT: HEAD_REPO compared case-insensitively
+    - docs/CONTRIBUTING.md
+    - CODE_OF_CONDUCT.md
+    - assets/nf-core-metagt_logo_light.png
+    - docs/images/nf-core-metagt_logo_light.png
+    - docs/images/nf-core-metagt_logo_dark.png
+    - .github/ISSUE_TEMPLATE/bug_report.yml
+    - .github/PULL_REQUEST_TEMPLATE.md
+    - assets/email_template.txt
+    - docs/README.md
+  nextflow_config:
+    - manifest.name
+    - manifest.homePage
+  multiqc_config:
+    - report_comment
+  included_configs: false # no pipeline/metagt.config in nf-core/configs until the pipeline joins nf-core
+  files_exist:
+    - conf/igenomes.config
+    - conf/igenomes_ignored.config
+    - CODE_OF_CONDUCT.md
+    - assets/nf-core-metagt_logo_light.png
+    - docs/images/nf-core-metagt_logo_light.png
+    - docs/images/nf-core-metagt_logo_dark.png
+    - .github/ISSUE_TEMPLATE/config.yml
+    - .github/workflows/awstest.yml
+    - .github/workflows/awsfulltest.yml
+
+template:
+  org: ablab
+  name: metagt
+  description: Improve a metatranscriptome assembly with a matched metagenome and quantify gene expression
+  author: Daria Shafranskaya, Andrey Prjibelski
+  version: 2.0.0
+  force: true
+  outdir: .
+  skip_features:
+    - igenomes
+    - gpu
+    - codespaces
+  is_nfcore: false

@@ -1,30 +1,66 @@
 {
-    "$schema": "http://json-schema.org/draft-07/schema",
-    "$id": "https://raw.githubusercontent.com/nf-core/metaGT/master/nextflow_schema.json",
-    "title": "metaGT pipeline parameters",
-    "description": "Assembly and quantification metatranscriptome using metagenome data",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://raw.githubusercontent.com/ablab/metagt/main/nextflow_schema.json",
+    "title": "ablab/metagt pipeline parameters",
+    "description": "Improve a metatranscriptome assembly with a matched metagenome and quantify gene expression",
     "type": "object",
-    "definitions": {
+    "$defs": {
         "input_output_options": {
             "title": "Input/output options",
             "type": "object",
             "fa_icon": "fas fa-terminal",
             "description": "Define where the pipeline should find input data and save output data.",
+            "required": ["outdir"],
             "properties": {
+                "input": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "schema": "assets/schema_input.json",
+                    "mimetype": "text/csv",
+                    "pattern": "^\\S+\\.csv$",
+                    "description": "Path to the samplesheet (or use the shortcut flags).",
+                    "help_text": "Comma-separated samplesheet with columns sample, group, type, fastq_1, fastq_2, assembly, gff, strandedness (see docs/usage.md). Either --input or the shortcut flags (--dna_reads/--genome plus --rna_reads) must be given.",
+                    "fa_icon": "fas fa-file-csv"
+                },
                 "dna_reads": {
                     "type": "string",
-                    "default": "null",
-                    "description": "Input dna reads"
+                    "fa_icon": "fas fa-dna",
+                    "pattern": "^\\S*\\{1,2\\}\\S*$",
+                    "description": "Shortcut: paired metagenome reads as a glob with '{1,2}', e.g. 'data/*_R{1,2}.fastq.gz'. Each pair is one sample; all are co-assembled.",
+                    "help_text": "With --rna_reads (and optionally --genome/--transcriptome) builds a one-group samplesheet, saved to <outdir>/pipeline_info/samplesheet.generated.csv. Not combinable with --input."
                 },
                 "rna_reads": {
                     "type": "string",
-                    "default": "null",
-                    "description": "Input rna reads"
+                    "fa_icon": "fas fa-dna",
+                    "pattern": "^\\S*\\{1,2\\}\\S*$",
+                    "description": "Shortcut: paired metatranscriptome reads as a glob with '{1,2}'. Each pair is one sample (assembled together and quantified separately)."
+                },
+                "genome": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "fa_icon": "fas fa-file",
+                    "description": "Shortcut: a provided metagenome assembly (FASTA) instead of --dna_reads."
+                },
+                "transcriptome": {
+                    "type": "string",
+                    "format": "file-path",
+                    "exists": true,
+                    "fa_icon": "fas fa-file",
+                    "description": "Shortcut: a provided metatranscriptome assembly (FASTA); --rna_reads are still needed for quantification."
+                },
+                "rna_strandedness": {
+                    "type": "string",
+                    "default": "auto",
+                    "enum": ["auto", "unstranded", "forward", "reverse"],
+                    "fa_icon": "fas fa-exchange-alt",
+                    "description": "Shortcut: strandedness of the --rna_reads libraries."
                 },
                 "outdir": {
                     "type": "string",
-                    "description": "The output directory where the results will be saved.",
-                    "default": "./results",
+                    "format": "directory-path",
+                    "description": "The output directory where the results will be saved. You have to use absolute paths to storage on Cloud infrastructure.",
                     "fa_icon": "fas fa-folder-open"
                 },
                 "email": {
@@ -33,154 +69,145 @@
                     "fa_icon": "fas fa-envelope",
                     "help_text": "Set this parameter to your e-mail address to get a summary e-mail with details of the run sent to you when the workflow exits. If set in your user config file (`~/.nextflow/config`) then you don't need to specify this on the command line for every run.",
                     "pattern": "^([a-zA-Z0-9_\\-\\.]+)@([a-zA-Z0-9_\\-\\.]+)\\.([a-zA-Z]{2,5})$"
+                },
+                "multiqc_title": {
+                    "type": "string",
+                    "description": "MultiQC report title. Printed as page header, used for filename if not otherwise specified.",
+                    "fa_icon": "fas fa-file-signature"
                 }
             }
         },
-        "pipeline_options": {
-            "title": "Pipeline options",
+        "strandedness_options": {
+            "title": "Strandedness detection",
             "type": "object",
-            "description": "Settings for different tools in the pipeline, typically set in a config file",
-            "default": "",
+            "fa_icon": "fas fa-exchange-alt",
+            "description": "How samples with strandedness 'auto' are classified (groups that assemble their metatranscriptome).",
             "properties": {
-                "transcriptome": {
-                    "type": "string",
-                    "default": "null",
-                    "description": "Input transcriprome fasta"
+                "stranded_threshold": {
+                    "type": "number",
+                    "default": 0.8,
+                    "minimum": 0.5,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-percentage",
+                    "description": "Share of read pairs on one strand of the metagenome CDS above which an 'auto' sample is forward or reverse stranded.",
+                    "help_text": "Detection maps the first 1M read pairs of each 'auto' sample to its group's metagenome CDS in sense orientation (salmon -l A). Pairs with read 1 on the sense strand count as forward, on the antisense strand as reverse (dUTP). Same rule and default as nf-core/rnaseq."
                 },
-                "genome": {
-                    "type": "string",
-                    "default": "null",
-                    "description": "Input genome fasta"
+                "unstranded_threshold": {
+                    "type": "number",
+                    "default": 0.1,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-percentage",
+                    "description": "Largest difference between the forward and reverse shares for which an 'auto' sample is unstranded.",
+                    "help_text": "Samples between the two thresholds, or with fewer than 1,000 pairs on metagenome CDS, are undetermined: they are processed as unstranded, with a warning."
+                }
+            }
+        },
+        "transcript_extraction_options": {
+            "title": "Transcript extraction options",
+            "type": "object",
+            "fa_icon": "fas fa-cut",
+            "description": "How metagenome CDS covered by transcripts are selected, and which transcript segments go to ORF calling.",
+            "properties": {
+                "cds_min_coverage": {
+                    "type": "number",
+                    "default": 0.5,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-percentage",
+                    "description": "Minimum fraction of a metagenome CDS covered by aligned transcripts for the CDS to enter the catalogue.",
+                    "help_text": "Coverage is the union of the aligned blocks of all passing transcript alignments over the CDS. The paper used 0.5; metaGT v1.0.0 effectively used 0.25."
                 },
-                "sam": {
-                    "type": "string",
-                    "description": "Alignment SAM file"
+                "aln_min_identity": {
+                    "type": "number",
+                    "default": 0.0,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-equals",
+                    "description": "Minimum identity (1 - NM / alignment columns) of a transcript-to-contig alignment.",
+                    "help_text": "Alignments below this identity are ignored, so the transcript counts as absent from the metagenome there and goes to ORF calling. 0 keeps every alignment, as in v1."
                 },
-                "gff": {
-                    "type": "string",
-                    "description": "Annotation GFF file"
+                "aln_min_mapq": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "fa_icon": "fas fa-filter",
+                    "description": "Minimum mapping quality of a transcript-to-contig alignment."
                 },
-                "cluster_idy": {
+                "aln_min_len": {
+                    "type": "integer",
+                    "default": 0,
+                    "minimum": 0,
+                    "fa_icon": "fas fa-ruler-horizontal",
+                    "description": "Minimum aligned length (bp) of a transcript-to-contig alignment."
+                },
+                "min_unexplained_len": {
+                    "type": "integer",
+                    "default": 300,
+                    "minimum": 1,
+                    "fa_icon": "fas fa-ruler",
+                    "description": "Minimum length (bp) of a transcript segment absent from the metagenome for it to go to ORF calling.",
+                    "help_text": "Segments are soft-clipped tails, gaps between alignments and whole unaligned transcripts. Also the minimum overhang past a contig end that sends a transcript with a truncated metagenome gene to ORF calling."
+                },
+                "min_transcript_len": {
+                    "type": "integer",
+                    "default": 300,
+                    "minimum": 0,
+                    "fa_icon": "fas fa-ruler",
+                    "description": "Minimum transcript length (bp) for any of its segments to go to ORF calling."
+                },
+                "min_transcript_cov": {
+                    "type": "number",
+                    "default": 1.0,
+                    "minimum": 0,
+                    "fa_icon": "fas fa-layer-group",
+                    "description": "Minimum assembly coverage of a transcript for ORF calling, read from SPAdes-style headers ('_cov_<x>').",
+                    "help_text": "Ignored for transcripts whose header carries no coverage."
+                },
+                "orf_metag_unexplained": {
+                    "type": "boolean",
+                    "fa_icon": "fas fa-flask",
+                    "description": "Also send segments that align to the metagenome but lie outside any selected CDS to ORF calling (v1-like; for benchmarking)."
+                },
+                "min_partial_cds_len": {
+                    "type": "integer",
+                    "default": 500,
+                    "minimum": 0,
+                    "fa_icon": "fas fa-ruler",
+                    "description": "Never select partial metagenome CDS (running off a contig end) shorter than this (bp); 0 = off.",
+                    "help_text": "Partial genes on short contigs are gene fragments: they carry most misassemblies and their counts are less reliable. Complete CDS are not affected. Default 500 from the v2 benchmark (O11): on the simulations it keeps capture and quantification at the level without the filter and removes 8-19% of the unaligned entries and 22-30% of the misassemblies."
+                },
+                "orf_short_partial": {
+                    "type": "boolean",
+                    "default": true,
+                    "fa_icon": "fas fa-flask",
+                    "description": "Send transcript parts aligned to filtered short partial CDS to ORF calling, so the transcript represents the gene instead of the fragment.",
+                    "help_text": "Only has an effect with `--min_partial_cds_len`. Without it, these transcript parts are not represented in the catalogue and quantification on the simulations gets slightly worse. Use `--orf_short_partial false` to switch it off."
+                }
+            }
+        },
+        "catalogue_options": {
+            "title": "Catalogue options",
+            "type": "object",
+            "fa_icon": "fas fa-layer-group",
+            "description": "Clustering of the selected metagenome CDS and transcript ORFs into the gene catalogue (MMseqs2 easy-linclust).",
+            "properties": {
+                "cluster_min_seq_id": {
                     "type": "number",
                     "default": 0.9,
-                    "description": "Dereplication IDY"
-                }
-            }
-        },
-        
-            
-        "generic_options": {
-            "title": "Generic options",
-            "type": "object",
-            "fa_icon": "fas fa-file-import",
-            "description": "Less common options for the pipeline, typically set in a config file.",
-            "help_text": "These options are common to all nf-core pipelines and allow you to customise some of the core preferences for how the pipeline runs.\n\nTypically these options would be set in a Nextflow config file loaded for all pipeline runs, such as `~/.nextflow/config`.",
-            "properties": {
-                "help": {
-                    "type": "boolean",
-                    "description": "Display help text.",
-                    "hidden": true,
-                    "fa_icon": "fas fa-question-circle"
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-equals",
+                    "description": "Minimum sequence identity for two catalogue candidates to be clustered (--min-seq-id).",
+                    "help_text": "Replaces v1's --cluster_idy. Identity is computed over the shorter sequence (--seq-id-mode 2)."
                 },
-                "publish_dir_mode": {
-                    "type": "string",
-                    "default": "copy",
-                    "hidden": true,
-                    "description": "Method used to save pipeline results to output directory.",
-                    "help_text": "The Nextflow `publishDir` option specifies which intermediate files should be saved to the output directory. This option tells the pipeline what method should be used to move these files. See [Nextflow docs](https://www.nextflow.io/docs/latest/process.html#publishdir) for details.",
-                    "fa_icon": "fas fa-copy",
-                    "enum": [
-                        "symlink",
-                        "rellink",
-                        "link",
-                        "copy",
-                        "copyNoFollow",
-                        "move"
-                    ]
-                },
-                "validate_params": {
-                    "type": "boolean",
-                    "description": "Boolean whether to validate parameters against the schema at runtime",
-                    "default": true,
-                    "fa_icon": "fas fa-check-square",
-                    "hidden": true
-                },
-                "email_on_fail": {
-                    "type": "string",
-                    "description": "Email address for completion summary, only when pipeline fails.",
-                    "fa_icon": "fas fa-exclamation-triangle",
-                    "pattern": "^([a-zA-Z0-9_\\-\\.]+)@([a-zA-Z0-9_\\-\\.]+)\\.([a-zA-Z]{2,5})$",
-                    "hidden": true,
-                    "help_text": "This works exactly as with `--email`, except emails are only sent if the workflow is not successful."
-                },
-                "plaintext_email": {
-                    "type": "boolean",
-                    "description": "Send plain-text email instead of HTML.",
-                    "fa_icon": "fas fa-remove-format",
-                    "hidden": true,
-                    "help_text": "Set to receive plain-text e-mails instead of HTML formatted."
-                },
-                "monochrome_logs": {
-                    "type": "boolean",
-                    "description": "Do not use coloured log outputs.",
-                    "fa_icon": "fas fa-palette",
-                    "hidden": true,
-                    "help_text": "Set to disable colourful command line output and live life in monochrome."
-                },
-                "tracedir": {
-                    "type": "string",
-                    "description": "Directory to keep pipeline Nextflow logs and reports.",
-                    "default": "${params.outdir}/pipeline_info",
-                    "fa_icon": "fas fa-cogs",
-                    "hidden": true
-                },
-                "show_hidden_params": {
-                    "type": "boolean",
-                    "fa_icon": "far fa-eye-slash",
-                    "description": "Show all params when using `--help`",
-                    "hidden": true,
-                    "help_text": "By default, parameters set as _hidden_ in the schema are not shown on the command line when a user runs with `--help`. Specifying this option will tell the pipeline to show all parameters."
-                },
-                "enable_conda": {
-                    "type": "boolean",
-                    "hidden": true,
-                    "description": "Run this workflow with Conda. You can also use '-profile conda' instead of providing this parameter.",
-                    "fa_icon": "fas fa-bacon"
-                }
-            }
-        },
-        "max_job_request_options": {
-            "title": "Max job request options",
-            "type": "object",
-            "fa_icon": "fab fa-acquisitions-incorporated",
-            "description": "Set the top limit for requested resources for any single job.",
-            "help_text": "If you are running on a smaller system, a pipeline step requesting more resources than are available may cause the Nextflow to stop the run with an error. These options allow you to cap the maximum resources requested by any single job so that the pipeline will run on your system.\n\nNote that you can not _increase_ the resources requested by any job using these options. For that you will need your own configuration file. See [the nf-core website](https://nf-co.re/usage/configuration) for details.",
-            "properties": {
-                "max_cpus": {
-                    "type": "integer",
-                    "description": "Maximum number of CPUs that can be requested    for any single job.",
-                    "default": 16,
-                    "fa_icon": "fas fa-microchip",
-                    "hidden": true,
-                    "help_text": "Use to set an upper-limit for the CPU requirement for each process. Should be an integer e.g. `--max_cpus 1`"
-                },
-                "max_memory": {
-                    "type": "string",
-                    "description": "Maximum amount of memory that can be requested for any single job.",
-                    "default": "128.GB",
-                    "fa_icon": "fas fa-memory",
-                    "pattern": "^\\d+(\\.\\d+)?\\.?\\s*(K|M|G|T)?B$",
-                    "hidden": true,
-                    "help_text": "Use to set an upper-limit for the memory requirement for each process. Should be a string in the format integer-unit e.g. `--max_memory '8.GB'`"
-                },
-                "max_time": {
-                    "type": "string",
-                    "description": "Maximum amount of time that can be requested for any single job.",
-                    "default": "240.h",
-                    "fa_icon": "far fa-clock",
-                    "pattern": "^(\\d+\\.?\\s*(s|m|h|day)\\s*)+$",
-                    "hidden": true,
-                    "help_text": "Use to set an upper-limit for the time requirement for each process. Should be a string in the format integer-unit e.g. `--max_time '2.h'`"
+                "cluster_min_cov": {
+                    "type": "number",
+                    "default": 0.8,
+                    "minimum": 0,
+                    "maximum": 1,
+                    "fa_icon": "fas fa-percentage",
+                    "description": "Minimum coverage of the member by the cluster representative (-c with --cov-mode 1)."
                 }
             }
         },
@@ -196,21 +223,14 @@
                     "description": "Git commit id for Institutional configs.",
                     "default": "master",
                     "hidden": true,
-                    "fa_icon": "fas fa-users-cog",
-                    "help_text": "Provide git commit id for custom Institutional configs hosted at `nf-core/configs`. This was implemented for reproducibility purposes. Default: `master`.\n\n```bash\n## Download and use config file with following git commit id\n--custom_config_version d52db660777c4bf36546ddb188ec530c3ada1b96\n```"
+                    "fa_icon": "fas fa-users-cog"
                 },
                 "custom_config_base": {
                     "type": "string",
                     "description": "Base directory for Institutional configs.",
                     "default": "https://raw.githubusercontent.com/nf-core/configs/master",
                     "hidden": true,
-                    "help_text": "If you're running offline, nextflow will not be able to fetch the institutional config files from the internet. If you don't need them, then this is not a problem. If you do need them, you should download the files from the repo and tell nextflow where to find them with the `custom_config_base` option. For example:\n\n```bash\n## Download and unzip the config files\ncd /path/to/my/configs\nwget https://github.com/nf-core/configs/archive/master.zip\nunzip master.zip\n\n## Run the pipeline\ncd /path/to/my/data\nnextflow run /path/to/pipeline/ --custom_config_base /path/to/my/configs/configs-master/\n```\n\n> Note that the nf-core/tools helper package has a `download` command to download all required pipeline files + singularity containers + institutional configs in one go for you, to make this process easier.",
-                    "fa_icon": "fas fa-users-cog"
-                },
-                "hostnames": {
-                    "type": "string",
-                    "description": "Institutional configs hostname.",
-                    "hidden": true,
+                    "help_text": "If you're running offline, Nextflow will not be able to fetch the institutional config files from the internet. If you don't need them, then this is not a problem. If you do need them, you should download the files from the repo and tell Nextflow where to find them with this parameter.",
                     "fa_icon": "fas fa-users-cog"
                 },
                 "config_profile_name": {
@@ -238,23 +258,128 @@
                     "fa_icon": "fas fa-users-cog"
                 }
             }
+        },
+        "generic_options": {
+            "title": "Generic options",
+            "type": "object",
+            "fa_icon": "fas fa-file-import",
+            "description": "Less common options for the pipeline, typically set in a config file.",
+            "help_text": "These options are common to all nf-core pipelines and allow you to customise some of the core preferences for how the pipeline runs.\n\nTypically these options would be set in a Nextflow config file loaded for all pipeline runs, such as `~/.nextflow/config`.",
+            "properties": {
+                "version": {
+                    "type": "boolean",
+                    "description": "Display version and exit.",
+                    "fa_icon": "fas fa-question-circle",
+                    "hidden": true
+                },
+                "publish_dir_mode": {
+                    "type": "string",
+                    "default": "copy",
+                    "description": "Method used to save pipeline results to output directory.",
+                    "help_text": "The Nextflow `publishDir` option specifies which intermediate files should be saved to the output directory. This option tells the pipeline what method should be used to move these files. See [Nextflow docs](https://www.nextflow.io/docs/latest/process.html#publishdir) for details.",
+                    "fa_icon": "fas fa-copy",
+                    "enum": ["symlink", "rellink", "link", "copy", "copyNoFollow", "move"],
+                    "hidden": true
+                },
+                "email_on_fail": {
+                    "type": "string",
+                    "description": "Email address for completion summary, only when pipeline fails.",
+                    "fa_icon": "fas fa-exclamation-triangle",
+                    "pattern": "^([a-zA-Z0-9_\\-\\.]+)@([a-zA-Z0-9_\\-\\.]+)\\.([a-zA-Z]{2,5})$",
+                    "help_text": "An email address to send a summary email to when the pipeline is completed - ONLY sent if the pipeline does not exit successfully.",
+                    "hidden": true
+                },
+                "plaintext_email": {
+                    "type": "boolean",
+                    "description": "Send plain-text email instead of HTML.",
+                    "fa_icon": "fas fa-remove-format",
+                    "hidden": true
+                },
+                "max_multiqc_email_size": {
+                    "type": "string",
+                    "description": "File size limit when attaching MultiQC reports to summary emails.",
+                    "pattern": "^\\d+(\\.\\d+)?\\.?\\s*(K|M|G|T)?B$",
+                    "default": "25.MB",
+                    "fa_icon": "fas fa-file-upload",
+                    "hidden": true
+                },
+                "monochrome_logs": {
+                    "type": "boolean",
+                    "description": "Do not use coloured log outputs.",
+                    "fa_icon": "fas fa-palette",
+                    "hidden": true
+                },
+                "multiqc_config": {
+                    "type": "string",
+                    "format": "file-path",
+                    "description": "Custom config file to supply to MultiQC.",
+                    "fa_icon": "fas fa-cog",
+                    "hidden": true
+                },
+                "multiqc_logo": {
+                    "type": "string",
+                    "description": "Custom logo file to supply to MultiQC. File name must also be set in the MultiQC config file",
+                    "fa_icon": "fas fa-image",
+                    "hidden": true
+                },
+                "multiqc_methods_description": {
+                    "type": "string",
+                    "description": "Custom MultiQC yaml file containing HTML including a methods description.",
+                    "fa_icon": "fas fa-cog"
+                },
+                "validate_params": {
+                    "type": "boolean",
+                    "description": "Boolean whether to validate parameters against the schema at runtime",
+                    "default": true,
+                    "fa_icon": "fas fa-check-square",
+                    "hidden": true
+                },
+                "pipelines_testdata_base_path": {
+                    "type": "string",
+                    "fa_icon": "far fa-check-circle",
+                    "description": "Base URL or local path to location of pipeline test dataset files",
+                    "default": "https://raw.githubusercontent.com/nf-core/test-datasets/",
+                    "hidden": true
+                },
+                "trace_report_suffix": {
+                    "type": "string",
+                    "fa_icon": "far fa-calendar",
+                    "description": "Suffix to add to the trace report filename. Default is the date and time in the format yyyy-MM-dd_HH-mm-ss.",
+                    "hidden": true
+                },
+                "help": {
+                    "type": ["boolean", "string"],
+                    "description": "Display the help message."
+                },
+                "help_full": {
+                    "type": "boolean",
+                    "description": "Display the full detailed help message."
+                },
+                "show_hidden": {
+                    "type": "boolean",
+                    "description": "Display hidden parameters in the help message (only works when --help or --help_full are provided)."
+                }
+            }
         }
     },
     "allOf": [
         {
-            "$ref": "#/definitions/input_output_options"
+            "$ref": "#/$defs/input_output_options"
         },
         {
-            "$ref": "#/definitions/pipeline_options"
+            "$ref": "#/$defs/strandedness_options"
         },
         {
-            "$ref": "#/definitions/generic_options"
+            "$ref": "#/$defs/transcript_extraction_options"
         },
         {
-            "$ref": "#/definitions/max_job_request_options"
+            "$ref": "#/$defs/catalogue_options"
         },
         {
-            "$ref": "#/definitions/institutional_config_options"
+            "$ref": "#/$defs/institutional_config_options"
+        },
+        {
+            "$ref": "#/$defs/generic_options"
         }
     ]
 }

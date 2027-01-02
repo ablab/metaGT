@@ -1,19 +1,10 @@
-----------------------------------------------------
-                                        ,--./,-.
-        ___     __   __   __   ___     /,-._.--~\\
-  |\\ | |__  __ /  ` /  \\ |__) |__         }  {
-  | \\| |       \\__, \\__/ |  \\ |___     \\`-._,-`-,
-                                        `._,._,'
-  ablab/metaGT v${version}
-----------------------------------------------------
-
 Run Name: $runName
 
 <% if (success){
-    out << "## ablab/metaGT execution completed successfully! ##"
+    out << "## ablab/metagt execution completed successfully! ##"
 } else {
     out << """####################################################
-## ablab/metaGT execution completed unsuccessfully! ##
+## ablab/metagt execution completed unsuccessfully! ##
 ####################################################
 The exit status of the task that caused the workflow execution to fail was: $exitStatus.
 The full error message was:
@@ -36,5 +27,5 @@ Pipeline Configuration:
 <% out << summary.collect{ k,v -> " - $k: $v" }.join("\n") %>
 
 --
-ablab/metaGT
-https://github.com/ablab/metaGT
+ablab/metagt
+https://github.com/ablab/metagt

@@ -1,0 +1,3 @@
+sample,group,type,fastq_1,fastq_2,assembly,gff,strandedness
+metaG,HumanGut,metagenome,/abga/work/andreyp/ci_metagt/data/real/HumanGut/SRR5947833_1.fastq.gz,/abga/work/andreyp/ci_metagt/data/real/HumanGut/SRR5947833_2.fastq.gz,,,
+metaT,HumanGut,metatranscriptome,/abga/work/andreyp/ci_metagt/data/real/HumanGut/SRR5947907_1.fastq.gz,/abga/work/andreyp/ci_metagt/data/real/HumanGut/SRR5947907_2.fastq.gz,,,auto

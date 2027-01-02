@@ -1,0 +1,282 @@
+{
+    "-profile test": {
+        "content": [
+            {
+                "CATALOGUE_FINALIZE": {
+                    "python": "3.9.5"
+                },
+                "CATALOGUE_PREPARE": {
+                    "python": "3.9.5"
+                },
+                "CAT_FASTQ_METAT": {
+                    "cat": 9.5
+                },
+                "EXTRACT_TRANSCRIPTS": {
+                    "pysam": "0.24.1"
+                },
+                "FASTQC": {
+                    "fastqc": "0.13.0"
+                },
+                "MERGE_COUNTS": {
+                    "python": "3.9.5"
+                },
+                "MINIMAP2_ALIGN": {
+                    "minimap2": "2.30-r1287"
+                },
+                "MMSEQS_EASYLINCLUST": {
+                    "mmseqs2": "20.ae60e"
+                },
+                "PREPARE_METAG": {
+                    "python": "3.9.5"
+                },
+                "PREPARE_METAT": {
+                    "python": "3.9.5"
+                },
+                "PYRODIGAL": {
+                    "pyrodigal": "3.7.1"
+                },
+                "SALMON_INDEX": {
+                    "salmon": "2.11.0"
+                },
+                "SALMON_INDEX_STRANDEDNESS": {
+                    "salmon": "2.11.0"
+                },
+                "SALMON_QUANT": {
+                    "salmon": "2.11.0"
+                },
+                "SPADES_METAG": {
+                    "spades": "4.3.0"
+                },
+                "SPADES_METAT": {
+                    "spades": "4.3.0"
+                },
+                "STRANDEDNESS_DETECT": {
+                    "salmon": "2.11.0"
+                },
+                "STRANDEDNESS_REFERENCE": {
+                    "python": "3.9.5"
+                },
+                "TRANSDECODER_LONGORF": {
+                    "transdecoder": "5.7.1"
+                },
+                "TRANSDECODER_PREDICT": {
+                    "transdecoder": "5.7.1"
+                },
+                "Workflow": {
+                    "ablab/metagt": "v2.0.0"
+                }
+            },
+            [
+                "assembly",
+                "assembly/group1",
+                "assembly/group1/group1.metagenome.assembly.gfa.gz",
+                "assembly/group1/group1.metagenome.scaffolds.fa.gz",
+                "assembly/group1/group1.metagenome.spades.log",
+                "assembly/group1/group1.metatranscriptome.assembly.gfa.gz",
+                "assembly/group1/group1.metatranscriptome.spades.log",
+                "assembly/group1/group1.metatranscriptome.transcripts.fa.gz",
+                "catalogue",
+                "catalogue/group1",
+                "catalogue/group1/group1.catalogue.faa",
+                "catalogue/group1/group1.catalogue.fna",
+                "catalogue/group1/group1.catalogue.tsv",
+                "catalogue/group1/group1.catalogue_summary.tsv",
+                "catalogue/group1/group1.members.tsv",
+                "catalogue/group1/group1.tx2gene.tsv",
+                "extraction",
+                "extraction/group1",
+                "extraction/group1/group1.cds.tsv",
+                "extraction/group1/group1.edge.tsv",
+                "extraction/group1/group1.summary.tsv",
+                "extraction/group1/group1.transcripts.tsv",
+                "fastqc",
+                "fastqc/group1_metaG_metaG_1_fastqc.html",
+                "fastqc/group1_metaG_metaG_1_fastqc.zip",
+                "fastqc/group1_metaG_metaG_2_fastqc.html",
+                "fastqc/group1_metaG_metaG_2_fastqc.zip",
+                "fastqc/group1_metaT_metaT_S1_1_fastqc.html",
+                "fastqc/group1_metaT_metaT_S1_1_fastqc.zip",
+                "fastqc/group1_metaT_metaT_S1_2_fastqc.html",
+                "fastqc/group1_metaT_metaT_S1_2_fastqc.zip",
+                "fastqc/group1_metaT_metaT_S2_1_fastqc.html",
+                "fastqc/group1_metaT_metaT_S2_1_fastqc.zip",
+                "fastqc/group1_metaT_metaT_S2_2_fastqc.html",
+                "fastqc/group1_metaT_metaT_S2_2_fastqc.zip",
+                "genes",
+                "genes/group1",
+                "genes/group1/group1.metagenome.faa.gz",
+                "genes/group1/group1.metagenome.gff.gz",
+                "multiqc",
+                "multiqc/multiqc_data",
+                "multiqc/multiqc_data/fastqc-status-check-heatmap.txt",
+                "multiqc/multiqc_data/fastqc_per_base_n_content_plot.txt",
+                "multiqc/multiqc_data/fastqc_per_base_sequence_quality_plot.txt",
+                "multiqc/multiqc_data/fastqc_per_sequence_gc_content_plot_Counts.txt",
+                "multiqc/multiqc_data/fastqc_per_sequence_gc_content_plot_Percentages.txt",
+                "multiqc/multiqc_data/fastqc_per_sequence_quality_scores_plot.txt",
+                "multiqc/multiqc_data/fastqc_sequence_counts_plot.txt",
+                "multiqc/multiqc_data/fastqc_sequence_duplication_levels_plot.txt",
+                "multiqc/multiqc_data/llms-full.txt",
+                "multiqc/multiqc_data/multiqc.log",
+                "multiqc/multiqc_data/multiqc.parquet",
+                "multiqc/multiqc_data/multiqc_citations.txt",
+                "multiqc/multiqc_data/multiqc_data.json",
+                "multiqc/multiqc_data/multiqc_fastqc.txt",
+                "multiqc/multiqc_data/multiqc_general_stats.txt",
+                "multiqc/multiqc_data/multiqc_metagt_catalogue.txt",
+                "multiqc/multiqc_data/multiqc_metagt_strandedness.txt",
+                "multiqc/multiqc_data/multiqc_salmon.txt",
+                "multiqc/multiqc_data/multiqc_software_versions.txt",
+                "multiqc/multiqc_data/multiqc_sources.txt",
+                "multiqc/multiqc_data/salmon_plot.txt",
+                "multiqc/multiqc_plots",
+                "multiqc/multiqc_plots/pdf",
+                "multiqc/multiqc_plots/pdf/fastqc-status-check-heatmap.pdf",
+                "multiqc/multiqc_plots/pdf/fastqc_per_base_n_content_plot.pdf",
+                "multiqc/multiqc_plots/pdf/fastqc_per_base_sequence_quality_plot.pdf",
+                "multiqc/multiqc_plots/pdf/fastqc_per_sequence_gc_content_plot_Counts.pdf",
+                "multiqc/multiqc_plots/pdf/fastqc_per_sequence_gc_content_plot_Percentages.pdf",
+                "multiqc/multiqc_plots/pdf/fastqc_per_sequence_quality_scores_plot.pdf",
+                "multiqc/multiqc_plots/pdf/fastqc_sequence_counts_plot-cnt.pdf",
+                "multiqc/multiqc_plots/pdf/fastqc_sequence_counts_plot-pct.pdf",
+                "multiqc/multiqc_plots/pdf/fastqc_sequence_duplication_levels_plot.pdf",
+                "multiqc/multiqc_plots/pdf/metagt_catalogue.pdf",
+                "multiqc/multiqc_plots/pdf/metagt_strandedness.pdf",
+                "multiqc/multiqc_plots/pdf/salmon_plot.pdf",
+                "multiqc/multiqc_plots/png",
+                "multiqc/multiqc_plots/png/fastqc-status-check-heatmap.png",
+                "multiqc/multiqc_plots/png/fastqc_per_base_n_content_plot.png",
+                "multiqc/multiqc_plots/png/fastqc_per_base_sequence_quality_plot.png",
+                "multiqc/multiqc_plots/png/fastqc_per_sequence_gc_content_plot_Counts.png",
+                "multiqc/multiqc_plots/png/fastqc_per_sequence_gc_content_plot_Percentages.png",
+                "multiqc/multiqc_plots/png/fastqc_per_sequence_quality_scores_plot.png",
+                "multiqc/multiqc_plots/png/fastqc_sequence_counts_plot-cnt.png",
+                "multiqc/multiqc_plots/png/fastqc_sequence_counts_plot-pct.png",
+                "multiqc/multiqc_plots/png/fastqc_sequence_duplication_levels_plot.png",
+                "multiqc/multiqc_plots/png/metagt_catalogue.png",
+                "multiqc/multiqc_plots/png/metagt_strandedness.png",
+                "multiqc/multiqc_plots/png/salmon_plot.png",
+                "multiqc/multiqc_plots/svg",
+                "multiqc/multiqc_plots/svg/fastqc-status-check-heatmap.svg",
+                "multiqc/multiqc_plots/svg/fastqc_per_base_n_content_plot.svg",
+                "multiqc/multiqc_plots/svg/fastqc_per_base_sequence_quality_plot.svg",
+                "multiqc/multiqc_plots/svg/fastqc_per_sequence_gc_content_plot_Counts.svg",
+                "multiqc/multiqc_plots/svg/fastqc_per_sequence_gc_content_plot_Percentages.svg",
+                "multiqc/multiqc_plots/svg/fastqc_per_sequence_quality_scores_plot.svg",
+                "multiqc/multiqc_plots/svg/fastqc_sequence_counts_plot-cnt.svg",
+                "multiqc/multiqc_plots/svg/fastqc_sequence_counts_plot-pct.svg",
+                "multiqc/multiqc_plots/svg/fastqc_sequence_duplication_levels_plot.svg",
+                "multiqc/multiqc_plots/svg/metagt_catalogue.svg",
+                "multiqc/multiqc_plots/svg/metagt_strandedness.svg",
+                "multiqc/multiqc_plots/svg/salmon_plot.svg",
+                "multiqc/multiqc_report.html",
+                "pipeline_info",
+                "pipeline_info/metagt_software_mqc_versions.yml",
+                "pipeline_info/samplesheet.generated.csv",
+                "quantification",
+                "quantification/group1",
+                "quantification/group1/group1.counts.tsv",
+                "quantification/group1/group1.quant_summary.tsv",
+                "quantification/group1/group1.tpm.tsv",
+                "quantification/group1/group1_metaT_S1",
+                "quantification/group1/group1_metaT_S1/aux_info",
+                "quantification/group1/group1_metaT_S1/aux_info/ambig_info.tsv",
+                "quantification/group1/group1_metaT_S1/aux_info/expected_bias.gz",
+                "quantification/group1/group1_metaT_S1/aux_info/fld.gz",
+                "quantification/group1/group1_metaT_S1/aux_info/meta_info.json",
+                "quantification/group1/group1_metaT_S1/aux_info/observed_bias.gz",
+                "quantification/group1/group1_metaT_S1/aux_info/observed_bias_3p.gz",
+                "quantification/group1/group1_metaT_S1/cmd_info.json",
+                "quantification/group1/group1_metaT_S1/libParams",
+                "quantification/group1/group1_metaT_S1/libParams/flenDist.txt",
+                "quantification/group1/group1_metaT_S1/lib_format_counts.json",
+                "quantification/group1/group1_metaT_S1/logs",
+                "quantification/group1/group1_metaT_S1/logs/salmon_quant.log",
+                "quantification/group1/group1_metaT_S1/quant.genes.sf",
+                "quantification/group1/group1_metaT_S1/quant.sf",
+                "quantification/group1/group1_metaT_S2",
+                "quantification/group1/group1_metaT_S2/aux_info",
+                "quantification/group1/group1_metaT_S2/aux_info/ambig_info.tsv",
+                "quantification/group1/group1_metaT_S2/aux_info/expected_bias.gz",
+                "quantification/group1/group1_metaT_S2/aux_info/fld.gz",
+                "quantification/group1/group1_metaT_S2/aux_info/meta_info.json",
+                "quantification/group1/group1_metaT_S2/aux_info/observed_bias.gz",
+                "quantification/group1/group1_metaT_S2/aux_info/observed_bias_3p.gz",
+                "quantification/group1/group1_metaT_S2/cmd_info.json",
+                "quantification/group1/group1_metaT_S2/libParams",
+                "quantification/group1/group1_metaT_S2/libParams/flenDist.txt",
+                "quantification/group1/group1_metaT_S2/lib_format_counts.json",
+                "quantification/group1/group1_metaT_S2/logs",
+                "quantification/group1/group1_metaT_S2/logs/salmon_quant.log",
+                "quantification/group1/group1_metaT_S2/quant.genes.sf",
+                "quantification/group1/group1_metaT_S2/quant.sf",
+                "strandedness",
+                "strandedness/group1",
+                "strandedness/group1/group1_metaT_S1.lib_format_counts.json",
+                "strandedness/group1/group1_metaT_S2.lib_format_counts.json",
+                "strandedness/strandedness.tsv"
+            ],
+            [
+                "group1.metagenome.assembly.gfa.gz:md5,49511a9710c5a5c500e2fd0a64afcd75",
+                "group1.metagenome.scaffolds.fa.gz:md5,9b6982920e0bc26473423aaaf677900d",
+                "group1.metatranscriptome.assembly.gfa.gz:md5,e55d92f729b692467cdc203bf69c30a7",
+                "group1.metatranscriptome.transcripts.fa.gz:md5,3cc27ade5addd1806069b23852ebaa97",
+                "group1.catalogue.faa:md5,0b143d484eb74f54531a859f89bd0eab",
+                "group1.catalogue.fna:md5,0d8a1861279a47a0e5ea13f1fd93f761",
+                "group1.catalogue.tsv:md5,68e37e0dfa82cfce220b3eb0b88ad1c6",
+                "group1.catalogue_summary.tsv:md5,33ce19d3e01f5b0349c7fb40371d15e0",
+                "group1.members.tsv:md5,32ad7e1df39a58b800810eb55d7c9e73",
+                "group1.tx2gene.tsv:md5,8194a3e7542d0b5dd830692293fec2ca",
+                "group1.cds.tsv:md5,10cfd96eb88f12eb273dfd2e8faa57be",
+                "group1.edge.tsv:md5,e9077ad2919d5f33e616900869aca63b",
+                "group1.summary.tsv:md5,50686235ea4e0d00e9452c365464a387",
+                "group1.transcripts.tsv:md5,e0a050697104127d8c1dd66a5f309005",
+                "fastqc-status-check-heatmap.txt:md5,f15f4a97e220d15143b1e4794e1a232f",
+                "fastqc_per_base_n_content_plot.txt:md5,9944381663e0783e22097eca9bbff8be",
+                "fastqc_per_base_sequence_quality_plot.txt:md5,341988b8580f4e6a12345c09d9bce254",
+                "fastqc_per_sequence_gc_content_plot_Counts.txt:md5,28fcc0eb0b74b3ef7eb1da93c5c49745",
+                "fastqc_per_sequence_gc_content_plot_Percentages.txt:md5,57eda2c1d92669ad586849965b49acb3",
+                "fastqc_per_sequence_quality_scores_plot.txt:md5,5c64cec677d57a77b1bd784a2e7742d7",
+                "fastqc_sequence_counts_plot.txt:md5,0e1b3b0c973aacc88a4f12997a41fcbf",
+                "fastqc_sequence_duplication_levels_plot.txt:md5,9543179d9539b85d6de5345d42af0de1",
+                "multiqc_citations.txt:md5,5e3091924fd6984ed3db4da01fe249bd",
+                "multiqc_fastqc.txt:md5,0225997e3ffb7562af21e3bbb628dee7",
+                "multiqc_general_stats.txt:md5,4b8ebad1322eaef2421d7081ec22d0db",
+                "multiqc_metagt_catalogue.txt:md5,f9e4d1d2fdf90cb006917dde6697da34",
+                "multiqc_metagt_strandedness.txt:md5,5f40c89236136203b263bd74c6805661",
+                "salmon_plot.txt:md5,ba4e61e8a6d210945b5d097410239c86",
+                "group1.counts.tsv:md5,771bfa91c7872dd0470890da68695951",
+                "group1.quant_summary.tsv:md5,a73b44f87e867e9a1985220068a3fc57",
+                "group1.tpm.tsv:md5,311185873f34a3d35cf6f33be44410f3",
+                "ambig_info.tsv:md5,382c94d49dfb5b558686e6bd49bc1d78",
+                "expected_bias.gz:md5,e02e0d84c1f7b647c18ab9646d57ec89",
+                "fld.gz:md5,e6c637273ae2782cdfa862357a0d47dd",
+                "observed_bias.gz:md5,f1d3ff8443297732862df21dc4e57262",
+                "observed_bias_3p.gz:md5,f1d3ff8443297732862df21dc4e57262",
+                "cmd_info.json:md5,ce4c887ad0046593669eec4afbaed611",
+                "flenDist.txt:md5,a93786bef75490a5a0eb437422229950",
+                "lib_format_counts.json:md5,b43d6fd38bdabd0abb98d009d5389e50",
+                "quant.genes.sf:md5,a3dacfdbd429aec4fd3a94f513489d1e",
+                "quant.sf:md5,972df3abf62feecd83ee530646805cbc",
+                "ambig_info.tsv:md5,69dc2ce2b6304c6ad2531f948aafaec5",
+                "expected_bias.gz:md5,e02e0d84c1f7b647c18ab9646d57ec89",
+                "fld.gz:md5,9bb60e37329ff9787564a0c6cec6cbf6",
+                "observed_bias.gz:md5,f1d3ff8443297732862df21dc4e57262",
+                "observed_bias_3p.gz:md5,f1d3ff8443297732862df21dc4e57262",
+                "cmd_info.json:md5,1756eb7561668eb78aac466a48696ff7",
+                "flenDist.txt:md5,69711689abccc522cc4cebc326624448",
+                "lib_format_counts.json:md5,ee454d0fe537487a85ad657943535f90",
+                "quant.genes.sf:md5,61089df62aba3ce63b817c61c43aa1ff",
+                "quant.sf:md5,feb3fd82a7706541c2a5a4d9d1f28d4e",
+                "group1_metaT_S1.lib_format_counts.json:md5,f65f5b7ee470ebaa9c6516f7871a99b2",
+                "group1_metaT_S2.lib_format_counts.json:md5,435fe74b73d538eb08119dedc0e5f0f5",
+                "strandedness.tsv:md5,77058799e34033439b9ab566ca6b28ad"
+            ]
+        ],
+        "timestamp": "2026-12-31T14:20:28.340045079",
+        "meta": {
+            "nf-test": "0.9.5",
+            "nextflow": "26.10.7"
+        }
+    }
+}

@@ -1,0 +1,112 @@
+nextflow_pipeline {
+
+    name "Test pipeline: provided assemblies"
+    script "../main.nf"
+    tag "pipeline"
+    tag "provided_assemblies"
+
+    test("provided metagenome assembly + GFF and metatranscriptome assembly; reads only quantified") {
+
+        when {
+            // The truth files of the test data as inputs: the genome window with its RefSeq GFF (non-SPAdes contig
+            // name, GFF import instead of pyrodigal) and the true transcripts as the metatranscriptome assembly. No
+            // assembler runs; S1 and S2 reads are only quantified.
+            def d = "${projectDir}/assets/test"
+            def sheet = new File("${launchDir}/samplesheet.csv")
+            sheet.text = [
+                'sample,group,type,fastq_1,fastq_2,assembly,gff,strandedness',
+                "window,ref,metagenome,,,${d}/genome_window.fasta,${d}/genes.gff3,",
+                "truth,ref,metatranscriptome,,,${d}/truth_transcripts.fasta,,",
+                "S1,ref,metatranscriptome,${d}/metaT_S1_R1.fastq.gz,${d}/metaT_S1_R2.fastq.gz,,,",
+                "S2,ref,metatranscriptome,${d}/metaT_S2_R1.fastq.gz,${d}/metaT_S2_R2.fastq.gz,,,",
+            ].join('\n') + '\n'
+            params {
+                outdir    = "$outputDir"
+                input     = sheet.toString()
+                dna_reads = null
+                rna_reads = null
+            }
+        }
+
+        then {
+            def stable_path = getAllFilesFromDir(params.outdir, relative: true, includeDir: true, ignore: ['pipeline_info/*.{html,json,txt}'])
+            def stable_content = getAllFilesFromDir(params.outdir, ignoreFile: 'tests/.nftignore')
+
+            // Results against the simulation truth: with perfect inputs every expressed gene is a GFF CDS, and the
+            // counts of each sample match its own truth (the reads are error-free copies of the transcripts), not the
+            // other sample's (S2 is skewed up to 4x per gene, so a sample swap fails).
+            def table = { String f -> def rows = file(f).readLines()*.split('\t'); rows.tail().collect { r -> [rows[0], r].transpose().collectEntries() } }
+            def catalogue = table("$outputDir/catalogue/ref/ref.catalogue.tsv")
+            def counts = table("$outputDir/quantification/ref/ref.counts.tsv").collectEntries { r -> [r.entry, r] }
+            def truth = table("${projectDir}/assets/test/truth_counts.tsv").collectEntries { r -> [r.transcript_id, r] }
+            def metaG = catalogue.findAll { r -> r.label == 'metaG_CDS' }
+            // catalogue entry = GFF CDS ID; truth transcript = its parent gene (supporting_transcripts also lists
+            // neighbours whose transcripts overlap the CDS by a few bases)
+            def parent = file("${projectDir}/assets/test/genes.gff3").readLines()*.split('\t')
+                .findAll { c -> c.size() > 8 && c[2] == 'CDS' }
+                .collectEntries { c -> def a = c[8].split(';').collectEntries { kv -> kv.split('=', 2) as List }; [a.ID, a.Parent] }
+            def paired = metaG.findAll { r -> truth.containsKey(parent[r.entry]) }
+            // relative L1 error of the estimated counts against a truth column
+            def l1 = { String est, String tru ->
+                paired.sum { r -> Math.abs((counts[r.entry][est] as double) - (truth[parent[r.entry]][tru] as double)) } /
+                    paired.sum { r -> truth[parent[r.entry]][tru] as double }
+            }
+
+            assert workflow.success
+            assertAll(
+                { assert !file("$outputDir/assembly").exists() },
+                { assert !file("$outputDir/genes").exists() },
+                { assert !file("$outputDir/strandedness").exists() }, // metaT assembly provided: no detection
+                { assert metaG.size() >= 0.95 * catalogue.size() },
+                { assert paired.size() >= 0.95 * truth.size() },
+                { assert l1('S1', 'S1') <= 0.02 },
+                { assert l1('S2', 'S2') <= 0.02 },
+                { assert l1('S1', 'S2') >= 0.3 },  // 0.58 on the test data
+                { assert snapshot(
+                    removeNextflowVersion("$outputDir/pipeline_info/metagt_software_mqc_versions.yml"),
+                    stable_path,
+                    stable_content
+                ).match() }
+            )
+        }
+    }
+
+    test("LongOrfs finds no candidates but selected metagenome CDS are still quantified") {
+        when {
+            def d = "${projectDir}/assets/test"
+            // The truth transcripts are covered by the supplied GFF. The only unaligned transcript
+            // exceeds the segment length cutoff but contains frequent stops in all six frames.
+            def transcripts = new File("${launchDir}/with_short_orfs.fa")
+            transcripts.text = new File("${d}/truth_transcripts.fasta").text.trim() +
+                '\n>no_long_orf\n' + ('TAACTTAG' * 40) + '\n'
+            def sheet = new File("${launchDir}/samplesheet.csv")
+            sheet.text = [
+                'sample,group,type,fastq_1,fastq_2,assembly,gff,strandedness',
+                "window,ref,metagenome,,,${d}/genome_window.fasta,${d}/genes.gff3,",
+                "truth,ref,metatranscriptome,,,${transcripts},,",
+                "S1,ref,metatranscriptome,${d}/metaT_S1_R1.fastq.gz,${d}/metaT_S1_R2.fastq.gz,,,",
+            ].join('\n') + '\n'
+            params {
+                outdir    = "$outputDir"
+                input     = sheet.toString()
+                dna_reads = null
+                rna_reads = null
+            }
+        }
+        then {
+            assert workflow.success
+            def runs = workflow.trace.succeeded()*.name
+            def catalogue = file("$outputDir/catalogue/ref/ref.catalogue.tsv").readLines().drop(1)*.split('\t')
+            def counts = file("$outputDir/quantification/ref/ref.counts.tsv").readLines()*.split('\t')
+            assertAll(
+                { assert runs.any { it.contains(':TRANSDECODER_LONGORF ') } },
+                { assert !runs.any { it.contains(':TRANSDECODER_PREDICT ') } },
+                { assert catalogue.size() == 172 },
+                { assert catalogue.every { it[1] == 'metaG_CDS' } },
+                { assert counts[0] as List == ['entry', 'S1'] },
+                { assert counts.tail().collect { it[0] } == catalogue.collect { it[0] } },
+                { assert counts.tail().any { (it[1] as double) > 0 } },
+            )
+        }
+    }
+}

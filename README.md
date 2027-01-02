@@ -1,78 +1,98 @@
-**Assembly and quantification metatranscriptome using metagenome data**.
+# ablab/metagt
 
-Version: see VERSION
+[![GitHub Actions CI Status](https://github.com/ablab/metagt/actions/workflows/nf-test.yml/badge.svg)](https://github.com/ablab/metagt/actions/workflows/nf-test.yml)
+[![GitHub Actions Linting Status](https://github.com/ablab/metagt/actions/workflows/linting.yml/badge.svg)](https://github.com/ablab/metagt/actions/workflows/linting.yml)[![Cite with Zenodo](http://img.shields.io/badge/DOI-10.5281/zenodo.XXXXXXX-1073c8?labelColor=000000)](https://doi.org/10.5281/zenodo.XXXXXXX)
+[![nf-test](https://img.shields.io/badge/unit_tests-nf--test-337ab7.svg)](https://www.nf-test.com)
+
+[![Nextflow](https://img.shields.io/badge/version-%E2%89%A525.10.4-green?style=flat&logo=nextflow&logoColor=white&color=%230DC09D&link=https%3A%2F%2Fnextflow.io)](https://www.nextflow.io/)
+[![nf-core template version](https://img.shields.io/badge/nf--core_template-4.2.2-green?style=flat&logo=nfcore&logoColor=white&color=%2324B064&link=https%3A%2F%2Fnf-co.re)](https://github.com/nf-core/tools/releases/tag/4.2.2)
+[![run with conda](http://img.shields.io/badge/run%20with-conda-3EB049?labelColor=000000&logo=anaconda)](https://docs.conda.io/en/latest/)
+[![run with docker](https://img.shields.io/badge/run%20with-docker-0db7ed?labelColor=000000&logo=docker)](https://www.docker.com/)
+[![run with singularity](https://img.shields.io/badge/run%20with-singularity-1d355c.svg?labelColor=000000)](https://sylabs.io/docs/)
+[![Launch on Seqera Platform](https://img.shields.io/badge/Launch%20%F0%9F%9A%80-Seqera%20Platform-%234256e7)](https://cloud.seqera.io/launch?pipeline=https://github.com/ablab/metagt)
 
 ## Introduction
 
-**MetaGT** is a bioinformatics analysis pipeline used for improving and quantification 
-metatranscriptome assembly using metagenome data. The pipeline supports Illumina sequencing 
-data and complete metagenome and metatranscriptome assemblies. The pipeline involves the 
-alignment of metatranscriprome assembly to the metagenome assembly with further extracting CDSs,
-which are covered by transcripts.
+**ablab/metagt** improves a de novo metatranscriptome assembly using a matched metagenome and quantifies gene
+expression. Transcripts that cover genes predicted on the metagenome assembly are replaced by those genes' coding
+sequences: partial, fragmented and over-extended transcripts all yield the proper CDS. Transcripts with no metagenome
+counterpart contribute open reading frames instead. The resulting non-redundant gene catalogue is quantified for
+every metatranscriptome sample.
 
-The pipeline is built using Nextflow, a workflow tool to run tasks across multiple compute infrastructures in a very portable manner. It comes with docker containers making installation trivial and results highly reproducible. The Nextflow DSL2 implementation of this pipeline uses one container per process which makes it much easier to maintain and update software dependencies.
+> [!NOTE]
+> **v2.0.0** is a re-implementation of metaGT on the nf-core template, with a fixed algorithm, samplesheet input,
+> co-assembly and a count matrix. The [CHANGELOG](CHANGELOG.md) lists every change, with a benchmark against v1 and
+> the paper. v1 stays available as **v1.0.0** (tag `v1.0.0`, branch `legacy-v1`; needs Nextflow ≤ 25.04 and
+> TransDecoder ≤ 5.5.0). It differs from the paper's description in the coverage threshold (0.25 vs 0.5) and in which
+> transcripts get ORF calling, and stores minus-strand CDS antisense; see [docs/migration.md](docs/migration.md).
 
-[![Nextflow](https://img.shields.io/badge/nextflow-%E2%89%A520.04.0-brightgreen.svg)](https://www.nextflow.io/)
+Pipeline steps:
 
-[![install with bioconda](https://img.shields.io/badge/install%20with-bioconda-brightgreen.svg)](https://bioconda.github.io/)
+1. Read QC ([`FastQC`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/))
+2. Metagenome (co-)assembly ([`metaSPAdes`](https://github.com/ablab/spades)) and metatranscriptome (co-)assembly
+   ([`rnaSPAdes`](https://github.com/ablab/spades)) from paired-end reads
+3. Gene prediction on the metagenome ([`pyrodigal`](https://github.com/althonos/pyrodigal))
+4. Strandedness detection for `auto` samples, before the metatranscriptome assembly (salmon on a read subsample
+   against the metagenome genes)
+5. Transcript-to-metagenome alignment ([`minimap2`](https://github.com/lh3/minimap2)) and CDS extraction
+6. ORFs from transcript sequence absent from the metagenome ([`TransDecoder`](https://github.com/TransDecoder/TransDecoder) or pyrodigal)
+7. Dereplication ([`MMseqs2`](https://github.com/soedinglab/MMseqs2))
+8. Quantification per sample and a merged count matrix ([`salmon`](https://github.com/COMBINE-lab/salmon))
+9. Report ([`MultiQC`](http://multiqc.info/))
 
-## Quick Start
+## Usage
 
-1. Install [`nextflow`](https://nf-co.re/usage/installation)
+> [!NOTE]
+> If you are new to Nextflow and nf-core, please refer to [this page](https://nf-co.re/docs/get_started/environment_setup/overview) on how to set-up Nextflow. Make sure to [test your setup](https://nf-co.re/docs/get_started/run-your-first-pipeline) with `-profile test` before running the workflow on actual data.
 
-2. Install any of [`Conda`](https://conda.io/miniconda.html) for full pipeline reproducibility 
+First, prepare a samplesheet: one row per paired-end read set or provided assembly, with a `group` for the samples
+that share a co-assembly and a catalogue:
 
-3. Download the pipeline, e.g. by cloning metaGT GitHub repository:
+```csv title="samplesheet.csv"
+sample,group,type,fastq_1,fastq_2,assembly,gff,strandedness
+site1_dna,site1,metagenome,site1_dna_R1.fastq.gz,site1_dna_R2.fastq.gz,,,
+site1_rna_t0,site1,metatranscriptome,site1_rna_t0_R1.fastq.gz,site1_rna_t0_R2.fastq.gz,,,reverse
+site1_rna_t1,site1,metatranscriptome,site1_rna_t1_R1.fastq.gz,site1_rna_t1_R2.fastq.gz,,,reverse
+```
 
-    ```bash
-    git clone git@github.com:ablab/metaGT.git
-    ```
-   
-4. Test it on a minimal dataset by running:
+Each group needs metagenome reads (or a metagenome assembly) and metatranscriptome reads. See the
+[usage documentation](docs/usage.md) for all columns and rules, and [docs/migration.md](docs/migration.md) when
+coming from v1 (including an advisory on antisense CDS in v1 catalogues).
 
-    ```bash
-    nextflow run metaGT -profile test,conda
-    ```
-   
-5. Start running your own analysis!
-    > Typical command for analysis using reads:
+Now, you can run the pipeline using:
 
-    ```bash
-    nextflow run metaGT -profile <conda> --dna_reads '*_R{1,2}.fastq.gz' --rna_reads '*_R{1,2}.fastq.gz'
-    ```
-    > Typical command for analysis using multiple files with reads:
+```bash
+nextflow run ablab/metagt \
+   -profile <docker/singularity/.../institute> \
+   --input samplesheet.csv \
+   --outdir <OUTDIR>
+```
 
-    ```bash
-    nextflow run metaGT -profile <conda> --dna_reads '*.yaml' --rna_reads '*.yaml' --yaml
-    ```
-    > Typical command for analysis using assemblies:
+> [!WARNING]
+> Please provide pipeline parameters via the CLI or Nextflow `-params-file` option. Custom config files including those provided by the `-c` Nextflow option can be used to provide any configuration _**except for parameters**_; see [docs](https://nf-co.re/docs/running/run-pipelines#using-parameter-files).
 
-    ```bash
-    nextflow run metaGT -profile <conda> --genome '*.fasta' --transcriptome '*.fasta'
-    ```
-## Pipeline Summary
-Optionally, if raw reades are used:
+## Credits
 
-<!-- TODO nf-core: Fill in short bullet-pointed list of default steps of pipeline -->
+ablab/metagt was originally written by Daria Shafranskaya and Andrey Prjibelski. v2 is maintained by Andrey Prjibelski.
 
-* Sequencing quality control (`FastQC`)
-* Assembly metagenome or metatranscriptome (`metaSPAdes, rnaSPAdes `)
+## Contributions and Support
 
-By default, the pipeline currently performs the following:
+If you would like to contribute to this pipeline, please see the [contributing guidelines](docs/CONTRIBUTING.md).
 
-* Annotation metagenome (`Prokka`)
-* Aligning metatranscriptome on metagenome (`minimap2`)
-* Annotation unaligned transcripts (`TransDecoder`)
-* Clustering covered CDS and CDS from unaligned transcripts (`MMseqs2`)
-* Quantifying abundances of transcripts (`kallisto`)
+## Citations
 
-## Citation
+If you use ablab/metagt for your analysis, please cite:
 
-MetaGT was developed by Daria Shafranskaya and Andrey Prjibelski.
-If you use it in your research please cite:
+> Shafranskaya D, Kale V, Finn R, Lapidus AL, Korobeynikov A, Prjibelski AD. MetaGT: A pipeline for de novo assembly of
+> metatranscriptomes with the aid of metagenomic data. _Front. Microbiol._ 2022;13:981458.
+> doi: [10.3389/fmicb.2022.981458](https://doi.org/10.3389/fmicb.2022.981458)
 
-[MetaGT: A pipeline for de novo assembly of metatranscriptomes with the aid of metagenomic data](https://doi.org/10.3389/fmicb.2022.981458)
+An extensive list of references for the tools used by the pipeline can be found in the [`CITATIONS.md`](CITATIONS.md) file.
 
-## Feedback and bug report
+This pipeline uses code and infrastructure developed and maintained by the [nf-core](https://nf-co.re) community, reused here under the [MIT license](https://github.com/nf-core/tools/blob/main/LICENSE).
 
-If you have any questions, please leave an issue at out [GitHub page](https://github.com/ablab/metaGT/issues).
+> **The nf-core framework for community-curated bioinformatics pipelines.**
+>
+> Philip Ewels, Alexander Peltzer, Sven Fillinger, Harshil Patel, Johannes Alneberg, Andreas Wilm, Maxime Ulysse Garcia, Paolo Di Tommaso & Sven Nahnsen.
+>
+> _Nat Biotechnol._ 2020 Feb 13. doi: [10.1038/s41587-020-0439-x](https://dx.doi.org/10.1038/s41587-020-0439-x).
