@@ -90,17 +90,20 @@ workflow METAGT {
     )
 
     //
-    // MODULES: ORF calling on transcript segments absent from the metagenome (TransDecoder; open decision O2).
+    // MODULES: ORF calling on transcript segments absent from the metagenome (TransDecoder).
     // Groups without such segments skip it.
     //
     def ch_orf_input = EXTRACT_TRANSCRIPTS.out.orf_input.filter { _meta, fa -> fa.size() > 0 }
     TRANSDECODER_LONGORF(ch_orf_input)
-    // LONGORF emits its folder without meta; the folder sits under '<meta.id>/', so join on the group id
-    def ch_predict_in = ch_orf_input.map { meta, fa -> [meta.id, meta, fa] }
-        .join(TRANSDECODER_LONGORF.out.folder.map { folder -> [folder.parent.name, folder] }, failOnMismatch: true)
-        .multiMap { _id, meta, fa, folder ->
+    // LongOrfs can succeed with an empty CDS file. Predict cannot train on zero candidates.
+    // The catalogue's outer join below keeps these groups, just like groups with no ORF input.
+    // Stub runs intentionally use empty files to exercise the full workflow.
+    def ch_predict_in = ch_orf_input
+        .join(TRANSDECODER_LONGORF.out.cds, failOnMismatch: true)
+        .filter { _meta, _fa, cds -> workflow.stubRun || cds.size() > 0 }
+        .multiMap { meta, fa, cds ->
             fasta : [meta, fa]
-            folder: folder
+            folder: cds.parent
         }
     TRANSDECODER_PREDICT(ch_predict_in.fasta, ch_predict_in.folder)
 
