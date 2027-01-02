@@ -228,7 +228,7 @@
                 "group1.members.tsv:md5,32ad7e1df39a58b800810eb55d7c9e73",
                 "group1.tx2gene.tsv:md5,8194a3e7542d0b5dd830692293fec2ca",
                 "group1.cds.tsv:md5,10cfd96eb88f12eb273dfd2e8faa57be",
-                "group1.edge.tsv:md5,f8c4576c301c517645ea691c76e19e18",
+                "group1.edge.tsv:md5,e9077ad2919d5f33e616900869aca63b",
                 "group1.summary.tsv:md5,50686235ea4e0d00e9452c365464a387",
                 "group1.transcripts.tsv:md5,e0a050697104127d8c1dd66a5f309005",
                 "fastqc-status-check-heatmap.txt:md5,f15f4a97e220d15143b1e4794e1a232f",

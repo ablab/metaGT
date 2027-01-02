@@ -62,8 +62,8 @@ Algorithmic changes against v1.0.0, each with its reason (see `.claude/docs/bugs
   supported only by short transcripts). Complex32: capture 63.88 → 64.05%, misassemblies 62 → 58, Spearman 0.676 →
   0.687; salmon mapping rate Rumen 34.9 → 35.7%, HumanGut 24.1 → 23.8% (`.claude/docs/benchmark-v2.md`,
   "Experiment O4").
-- **Contig edges:** a transcript ORF that contains a metagenome gene truncated at a contig end, and is longer,
-  replaces it.
+- **Contig edges** allow a longer transcript ORF to replace a truncated metagenome CDS when it spans the aligned
+  portion of the CDS on the same strand. A strand conflict excludes the candidate ORF before clustering.
 - **Cluster representatives:** a metagenome CDS whenever the cluster contains one (v1: MMseqs2's choice).
 - **Gene prediction:** pyrodigal (`-p meta`) instead of Prokka. Prokka failed on real metaSPAdes contig IDs (C1),
   stalled in `tbl2asn` on large assemblies (P4), and only CDS coordinates are needed. The genetic code chosen per

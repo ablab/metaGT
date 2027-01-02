@@ -19,7 +19,7 @@ annotation (GFF), and decides what goes into the gene catalogue:
    Class (b) segments are only reported, unless --orf-metag-unexplained.
 4. Contig edges: when an alignment reaches a contig end, overlaps a CDS that is partial at that end, and the
    transcript continues past the end by >= --min-unexplained-len, the whole transcript goes to ORF calling and the
-   pair is listed in <prefix>.edge.tsv, so the catalogue builder can keep a longer transcript ORF instead.
+   pair is listed in <prefix>.edge.tsv with the CDS coordinates and strand on the assembled transcript.
 Transcripts sent to ORF calling must also pass --min-transcript-len and, when the header carries a SPAdes-style
 coverage ('_cov_<x>'), --min-transcript-cov.
 
@@ -323,7 +323,10 @@ def extract(args):
                     proj = [a.query_interval(b, max(b[2], c.start), min(b[3], c.end)) for b in a.blocks
                             if max(b[2], c.start) < min(b[3], c.end)]
                     if proj:
-                        edge_genes.append((c.gene_id, min(p[0] for p in proj), max(p[1] for p in proj)))
+                        strand = c.strand
+                        if a.reverse:  # express the CDS strand in the same coordinates as the ORF
+                            strand = {"+": "-", "-": "+"}.get(strand, strand)
+                        edge_genes.append((c.gene_id, min(p[0] for p in proj), max(p[1] for p in proj), strand))
         explained_m = merge(explained)
         aligned_m = merge(aligned)
         absent = subtract((0, tlen), aligned_m)
@@ -338,8 +341,8 @@ def extract(args):
         segs = []
         if eligible and edge_genes:
             segs = [(0, tlen, "edge")]
-            for gene_id, q0, q1 in edge_genes:
-                edge_rows.append((tid, gene_id, q0 + 1, q1))
+            for gene_id, q0, q1, strand in edge_genes:
+                edge_rows.append((tid, gene_id, q0 + 1, q1, strand))
         elif eligible:
             segs = [(s, e, "metaG_absent" if not overlaps_any(s, e, released_m) else "short_partial")
                     for s, e in orf_candidates if e - s >= args.min_unexplained_len]
@@ -399,7 +402,7 @@ def extract(args):
         for row in trows:
             fh.write("\t".join(str(x) for x in row) + "\n")
     with open(p + ".edge.tsv", "w") as fh:
-        fh.write("transcript\tgene_id\tcds_start_on_transcript\tcds_end_on_transcript\n")
+        fh.write("transcript\tgene_id\tcds_start_on_transcript\tcds_end_on_transcript\tcds_strand_on_transcript\n")
         for row in edge_rows:
             fh.write("\t".join(str(x) for x in row) + "\n")
     with open(p + ".summary.tsv", "w") as fh:

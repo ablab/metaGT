@@ -1,13 +1,11 @@
 # HumanGut real data of the metaGT paper (HMP2: metagenome SRR5947833, metatranscriptome SRR5947907; lab copy on /abga).
 # The metatranscriptome is declared unstranded (it is reverse-stranded; HumanGut_stranded.yaml runs it as auto, which
 # detects reverse), so this test covers the unstranded path on real data: both strands for CDS coverage and ORFs,
-# salmon -l IU. Quantification baselines from that change (local run_pipeline.py run, 2026-12-31): salmon used to
-# detect ISR on this library and now counts it as IU, so Spearman vs featureCounts fell from 0.905 to 0.881
-# (complete CDS 0.936 -> 0.919); the catalogue is unchanged.
+# salmon -l IU.
 # No truth: completeness vs the predicted metagenome CDS, salmon vs minimap2 + featureCounts (evaluate_v2.py).
-# Baselines: release defaults (--min_partial_cds_len 500 --orf_short_partial, minimap2 -x asm10 -s 40), benchmark arm
-# mm_asm10s40 on e1b6995
-# (.claude/docs/benchmark-v2.md). Performance: first runner run (2026-12-29, f08ae27), from scratch.
+# Replayed extraction and clustering from the mm_asm10s40 benchmark alignments and TransDecoder calls (e1b6995).
+# Excluded 56 opposite-strand ORFs before clustering and reran quantification and evaluation.
+# Performance comes from the original full runs.
 name: HumanGut
 dataset: HumanGut
 samplesheet: HumanGut.csv
@@ -24,18 +22,18 @@ tolerance:
   performance.cpu_hours: 0.5 # CPU time from the trace swings with the host's load
 baselines:
   catalogue:
-    entries: 35793
-    metaG_CDS: 5256
-    metaT_ORF: 30335
-    metaT_ORF_extends_metaG: 202
+    entries: 35790
+    metaG_CDS: 5297
+    metaT_ORF: 30336
+    metaT_ORF_extends_metaG: 157
   capture:
     captured_95_pct: 6.47
     unaligned: 24222
   frame:
     reverse_only_pct: 0
   quant_vs_featurecounts:
-    spearman_vs_featurecounts: 0.8811
-    spearman_complete: 0.919
+    spearman_vs_featurecounts: 0.8842
+    spearman_complete: 0.921
   rnaSPAdes: # the input assembly: separates assembler changes from metaGT changes
     capture:
       captured_95_pct: 4.19

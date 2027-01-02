@@ -79,6 +79,8 @@ Not written when no sample is detected. The same table is in the MultiQC report.
   - `<group>.transcripts.tsv`: per transcript, the bases explained by selected CDS, aligned to the metagenome but
     unexplained, and absent from the metagenome; the CDS it supports; the segments sent to ORF calling.
   - `<group>.edge.tsv`: transcripts that continue past a contig end where a metagenome gene is truncated.
+    `cds_start_on_transcript`, `cds_end_on_transcript` and `cds_strand_on_transcript` describe the aligned part of
+    the CDS on the assembled transcript. A reverse alignment flips the CDS strand.
   - `<group>.summary.tsv`: counts behind the MultiQC table.
 
 </details>
@@ -100,8 +102,13 @@ Not written when no sample is detected. The same table is in the MultiQC report.
   - `<group>.members.tsv`: every clustered candidate and its catalogue entry.
   - `<group>.tx2gene.tsv`, `<group>.catalogue_summary.tsv`: helper files.
 
-A cluster is represented by a metagenome CDS whenever it contains one. Transcript ORFs (`<transcript>.orfN`) enter
-the catalogue only from transcript sequence absent from the metagenome.
+A cluster is represented by a metagenome CDS whenever it contains one. At a contig end, a transcript ORF can
+replace a selected truncated CDS if it is longer, spans the entire projected CDS interval and agrees with the
+projected strand. The catalogue marks these extensions as `metaT_ORF_extends_metaG`.
+
+If an otherwise eligible ORF conflicts with the projected strand of any such CDS, metaGT excludes that ORF before
+clustering. The CDS remains a candidate unless a different compatible ORF replaces it. A CDS with unknown strand
+cannot trigger either replacement or exclusion.
 
 </details>
 

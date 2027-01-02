@@ -1,7 +1,7 @@
 # Complex32 simulation of the metaGT paper (32 genomes incl. related strains; lab copy on /abga, Complex35 folder).
-# Baselines: release defaults (--min_partial_cds_len 500 --orf_short_partial, minimap2 -x asm10 -s 40), benchmark arm
-# mm_asm10s40 on e1b6995
-# (.claude/docs/benchmark-v2.md). Performance: first runner run (2026-12-29, f08ae27), from scratch.
+# Replayed extraction and clustering from the mm_asm10s40 benchmark alignments and TransDecoder calls (e1b6995).
+# Excluded 30 opposite-strand ORFs before clustering and reran quantification and evaluation.
+# Performance comes from the original full runs.
 name: Complex32
 dataset: Complex32
 samplesheet: Complex32.csv
@@ -19,19 +19,19 @@ tolerance:
   performance.cpu_hours: 0.5 # CPU time from the trace swings with the host's load
 baselines:
   catalogue:
-    entries: 79713
-    metaG_CDS: 66203
+    entries: 79734
+    metaG_CDS: 66254
     metaT_ORF: 11950
-    metaT_ORF_extends_metaG: 1560
+    metaT_ORF_extends_metaG: 1530
   capture:
-    captured_95_pct: 64.05
-    unaligned: 7410
+    captured_95_pct: 64.03
+    unaligned: 7416
   misassembly:
-    misassembled: 58
+    misassembled: 59
   frame:
     reverse_only_pct: 0
   quant:
-    spearman: 0.6871
+    spearman: 0.6864
     spearman_detected: 0.8836
   rnaSPAdes: # the input assembly: separates assembler changes from metaGT changes
     capture:

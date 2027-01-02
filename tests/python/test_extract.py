@@ -227,12 +227,21 @@ def test_strandedness_counts_sense_only(case):
     assert "geneB" not in stranded["cds"]  # stranded: an antisense transcript does not make geneB expressed
 
 
-def test_contig_edge_partial_gene_sends_whole_transcript(case):
+@pytest.mark.parametrize("strand,reverse,projection", [
+    ("+", False, ["401", "1200", "+"]),
+    ("+", True, ["1", "800", "-"]),
+    ("-", False, ["401", "1200", "-"]),
+    ("-", True, ["1", "800", "+"]),
+    (".", True, ["1", "800", "."]),
+])
+def test_contig_edge_partial_gene_sends_whole_transcript(case, monkeypatch, strand, reverse, projection):
+    monkeypatch.setitem(GENES, "geneF", ("edge", 0, 900, strand))
     seq = NOVEL_ORF + g("edge", 0, 800)
-    out = case({"t_edge": (seq, [{"contig": "edge", "pos": 0, "cigar": "400S800M"}])})
+    aln = {"contig": "edge", "pos": 0, "cigar": "400S800M", "flag": 16 if reverse else 0}
+    out = case({"t_edge": (rc(seq) if reverse else seq, [aln])})
     assert out["cds"]["geneF"]["partial"] == "10" and out["cds"]["geneF"]["selected"] == "yes"
     assert list(out["orf"]) == ["t_edge"] and "class=edge" in out["orf"]["t_edge"][1]
-    assert out["edge"] == [["t_edge", "geneF", "401", "1200"]]
+    assert out["edge"] == [["t_edge", "geneF", *projection]]
 
 
 def test_short_partial_cds_filter(case):

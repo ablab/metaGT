@@ -3,8 +3,8 @@
 
   prepare   Combine the selected metagenome CDS (metagt_extract.py) and the transcript ORFs (TransDecoder) into one
             FASTA for clustering. ORFs are renamed '<segment>.orfN'. Contig-edge rule: when a transcript listed in
-            edge.tsv has an ORF that contains the projection of the truncated metagenome CDS and is longer, the ORF
-            replaces the CDS (label metaT_ORF_extends_metaG).
+            edge.tsv has a longer ORF containing the projected truncated CDS on the same strand, the ORF replaces
+            the CDS (label metaT_ORF_extends_metaG). Opposite-strand extension candidates are excluded.
   finalize  Pick one representative per MMseqs2 cluster - a metagenome CDS whenever the cluster contains one (the
             longest), otherwise the clustering's representative - and write catalogue.fna, catalogue.faa,
             catalogue.tsv, members.tsv and tx2gene.tsv (entry -> entry, for salmon --geneMap). Proteins: CDS translated with their contig's genetic code; ORFs from
@@ -95,31 +95,58 @@ def parse_orf(name, header):
             "transcript_end": hi + offset, "strand": strand, "orf_type": t.group(1) if t else ""}
 
 
+def resolve_edges(edges, cds_len, orf_info):
+    """Exclude conflicting ORFs before deciding which selected CDS can be replaced."""
+    by_transcript = {}
+    for info in orf_info:
+        by_transcript.setdefault(info["transcript"], []).append(info)
+
+    candidates, conflicts = [], set()
+    for row in edges:
+        gene = row["gene_id"]
+        if gene not in cds_len:
+            continue
+        if "cds_strand_on_transcript" not in row:
+            raise ValueError("edge table lacks cds_strand_on_transcript. Rerun metagt_extract.py to regenerate it.")
+        strand = row["cds_strand_on_transcript"]
+        if strand not in ("+", "-"):
+            continue
+        q0, q1 = int(row["cds_start_on_transcript"]), int(row["cds_end_on_transcript"])
+        matches = []
+        for info in by_transcript.get(row["transcript"], []):
+            if info["transcript_start"] <= q0 and info["transcript_end"] >= q1 and len(info["seq"]) > cds_len[gene]:
+                if info["strand"] == strand:
+                    matches.append(info)
+                else:
+                    conflicts.add(info["id"])
+        if matches:
+            candidates.append((gene, matches))
+
+    # One ORF can span several edge projections. A conflict on any of them disqualifies it for all of them.
+    drop_cds = set()
+    for gene, matches in candidates:
+        for info in matches:
+            if info["id"] not in conflicts:
+                info["label"], info["replaces"] = "metaT_ORF_extends_metaG", gene
+                drop_cds.add(gene)
+                break
+    return drop_cds, conflicts
+
+
 def prepare(args):
     cds = read_fasta(args.cds, with_header=True)
     orfs = read_fasta(args.orf_cds, with_header=True)
     peps = {name: seq for name, seq in read_fasta(args.orf_pep)}
     cds_len = {name: len(seq) for name, seq, _ in cds}
-    entries, drop_cds = [], {}
+    entries = []
 
     orf_info = []
     for name, seq, header in orfs:
         info = parse_orf(name, header)
         info.update(seq=seq, pep=peps.get(name, "").rstrip("*"), label="metaT_ORF", replaces="")
         orf_info.append(info)
-    by_transcript = {}
-    for info in orf_info:
-        by_transcript.setdefault(info["transcript"], []).append(info)
-
-    for row in read_table(args.edge):
-        gene, q0, q1 = row["gene_id"], int(row["cds_start_on_transcript"]), int(row["cds_end_on_transcript"])
-        if gene not in cds_len:
-            continue
-        for info in by_transcript.get(row["transcript"], []):
-            if info["transcript_start"] <= q0 and info["transcript_end"] >= q1 and len(info["seq"]) > cds_len[gene]:
-                info["label"], info["replaces"] = "metaT_ORF_extends_metaG", gene
-                drop_cds[gene] = info["id"]
-                break
+    drop_cds, conflicts = resolve_edges(read_table(args.edge), cds_len, orf_info)
+    orf_info = [info for info in orf_info if info["id"] not in conflicts]
 
     with open(args.prefix + ".combined.fna", "w") as fna, open(args.prefix + ".entries.tsv", "w") as tsv:
         cols = ["entry", "label", "length_nt", "transl_table", "phase", "partial", "contig_coords", "covered_fraction",
@@ -144,8 +171,9 @@ def prepare(args):
             entries.append(info["id"])
     if len(set(entries)) != len(entries):
         raise ValueError("catalogue entry IDs are not unique")
-    sys.stderr.write("metagt_catalogue.py prepare: %d metaG CDS (%d replaced by longer transcript ORFs), %d ORFs\n" % (
-        len(cds) - len(drop_cds), len(drop_cds), len(orf_info)))
+    sys.stderr.write(f"metagt_catalogue.py prepare: {len(cds) - len(drop_cds)} metaG CDS "
+                     f"({len(drop_cds)} replaced by longer transcript ORFs), {len(orf_info)} ORFs retained, "
+                     f"{len(conflicts)} excluded for strand conflicts\n")
 
 
 def finalize(args):

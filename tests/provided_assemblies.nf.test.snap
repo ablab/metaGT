@@ -171,7 +171,7 @@
                 "ref.members.tsv:md5,6fa62250890f63fa2bd0ddec6ed2f504",
                 "ref.tx2gene.tsv:md5,1bb30aacbb151ba0c82baf4aaf08e42f",
                 "ref.cds.tsv:md5,aec74feb18e9b3875aeae77c391b64e8",
-                "ref.edge.tsv:md5,deadd9814ba8e5a03ab624ca089864a1",
+                "ref.edge.tsv:md5,18b5ed8241c1708e6ea6bff7973206bf",
                 "ref.summary.tsv:md5,b2248f835e63cd87c3c6f438589ec509",
                 "ref.transcripts.tsv:md5,f65c4bbbf8db18a56b2dc74ff7cebbcb",
                 "fastqc-status-check-heatmap.txt:md5,b1fc826682ec8070b35a19b47cf0c5f2",
