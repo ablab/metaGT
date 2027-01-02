@@ -54,6 +54,16 @@ site2_rna,site2,metatranscriptome,site2_rna_R1.fastq.gz,site2_rna_R2.fastq.gz,,,
 - Several provided assemblies of a group are concatenated. Contig IDs get a `<sample>__` prefix only if they collide,
   and the GFF is rewritten to match.
 
+### Translation tables in provided GFF files
+
+For each CDS, metaGT uses a numeric `transl_table` attribute if present. Otherwise it reads the contig's translation table
+from the Prodigal or Pyrodigal `# Sequence Data` and `# Model Data` comments. If neither source specifies a table,
+metaGT warns once per input GFF and assumes table 11 for the affected CDS. The catalogue translator supports
+tables 11, 4 and 25. For other numeric codes it preserves the table number but translates using table 11.
+
+Providing a GFF skips gene prediction even if the file has no CDS features. Leave the `gff` column empty for all
+assemblies in the group to run Pyrodigal.
+
 ### Strandedness
 
 Runs of one sample must agree. If the samples of a group disagree, the group is assembled as unstranded (with a

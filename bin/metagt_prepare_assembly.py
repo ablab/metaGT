@@ -7,13 +7,31 @@ Inputs come from a TSV manifest, one line per input assembly:  sample <TAB> fast
   Duplicate IDs inside one input, empty inputs and GFF seqids missing from their FASTA are errors.
 - Either all inputs have a GFF or none does (gene prediction then runs on the result).
 - GFF: '##FASTA' sections are dropped (the FASTA is written separately); '##sequence-region' lines are renamed.
+  Prodigal/Pyrodigal model translation tables are copied to CDS features lacking their own transl_table.
 Writes <prefix>.fa, <prefix>.gff (when GFFs are given) and <prefix>.contigs.tsv (id, sample, original_id, length).
 """
 import argparse
 import gzip
+import re
 import sys
 
 SEP = "__"
+SEQHDR = re.compile(r'seqhdr="([^"\s]+)')
+MODEL_TABLE = re.compile(r"\btransl_table=(\d+)\b")
+FEATURE_TABLE = re.compile(r"(?:^|;)\s*transl_table\s*=([^;]*)")
+
+
+def cds_attributes(attrs, model_table):
+    """Keep a numeric feature table, fill it from the contig model, or return None if neither is available."""
+    match = FEATURE_TABLE.search(attrs)
+    if match and match.group(1).strip().isdigit():
+        return attrs
+    if not model_table:
+        return None
+    if match:  # replace a placeholder such as transl_table=. without duplicating the key
+        return attrs[:match.start(1)] + model_table + attrs[match.end(1):]
+    attrs = attrs.rstrip(";")
+    return (attrs + ";" if attrs and attrs != "." else "") + "transl_table=" + model_table
 
 
 def open_text(path):
@@ -109,10 +127,22 @@ def prepare(entries, prefix, line_width=80):
         for sample, _, gff, seqs in records:
             ids = {name for name, _ in seqs}
             missing = set()
+            # Resolve model comments against the original FASTA IDs, separately for each input GFF.
+            tables, current = {}, None
+            n_default = 0
             with open_text(gff) as fh:
                 for line in fh:
                     if line.startswith("##FASTA"):
                         break
+                    if line.startswith("# Sequence Data:"):
+                        match = SEQHDR.search(line)
+                        current = match.group(1) if match else None
+                        continue
+                    if line.startswith("# Model Data:") and current:
+                        match = MODEL_TABLE.search(line)
+                        if match:
+                            tables[current] = match.group(1)
+                        continue
                     if line.startswith("##sequence-region"):
                         parts = line.split()
                         if len(parts) >= 2 and parts[1] in ids:
@@ -128,8 +158,17 @@ def prepare(entries, prefix, line_width=80):
                     if cols[0] not in ids:
                         missing.add(cols[0])
                         continue
+                    if cols[2] == "CDS":
+                        attrs = cds_attributes(cols[8], tables.get(cols[0]))
+                        if attrs is None:
+                            # Leave unknown values unset. Extraction applies its default of 11.
+                            n_default += 1
+                        else:
+                            cols[8] = attrs
                     cols[0] = rename(sample, cols[0])
                     out.write("\t".join(cols) + "\n")
+            if n_default:
+                print("%s (%s): No translation table for %d CDS. Assuming table 11." % (sample, gff, n_default))
             if missing:
                 shown = ", ".join(sorted(missing)[:5])
                 errors.append("%s (%s): %d GFF seqids are not in the assembly FASTA (e.g. %s)" % (sample, gff, len(missing), shown))

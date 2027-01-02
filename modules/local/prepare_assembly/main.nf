@@ -17,6 +17,7 @@ process PREPARE_ASSEMBLY {
     tuple val(meta), path("${prefix}.fa")         , emit: fasta
     tuple val(meta), path("${prefix}.gff")        , emit: gff, optional: true
     tuple val(meta), path("${prefix}.contigs.tsv"), emit: contigs
+    tuple val(meta), stdout, emit: warnings
     tuple val("${task.process}"), val('python'), eval("python --version 2>&1 | sed 's/Python //'"), emit: versions_python, topic: versions
 
     script:

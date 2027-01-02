@@ -64,6 +64,55 @@ def test_collision_prefixes_all_ids_and_gff(tmp_path):
     assert not any(line.startswith(">") or line == "ACGTACGTACGT" for line in gff)  # ##FASTA dropped
 
 
+def test_model_translation_table_survives_gff_preparation(tmp_path, capsys):
+    ex = load_bin("metagt_extract")
+    cat = load_bin("metagt_catalogue")
+    a = write(tmp_path / "a.fa", ">c1\nATGTGATAA\n>c2\nATGTGATAA\n")
+    b = write(tmp_path / "b.fa", ">c1\nATGTGATAA\n")
+    ga = write(tmp_path / "a.gff.gz", (
+        '# Sequence Data: seqnum=1;seqlen=9;seqhdr="c1 description"\n'
+        '# Model Data: version=pyrodigal.v3.7.1;transl_table=4;uses_sd=1\n'
+        "c1\tx\tgene\t1\t9\t.\t+\t.\tID=parent\n"
+        "c1\tx\tCDS\t1\t9\t.\t+\t0\tID=a;Parent=parent;\n"
+        "c1\tx\tCDS\t1\t9\t.\t-\t0\tID=b;transl_table=25\n"
+        "c2\tx\tCDS\t1\t9\t.\t+\t0\t.\n"
+    ), gz=True)
+    gb = write(tmp_path / "b.gff", "c1\tx\tCDS\t1\t9\t.\t+\t0\tID=c\n")
+    assert pa.prepare([("A", a, ga), ("B", b, gb)], str(tmp_path / "out")) == []
+    assert capsys.readouterr().out.splitlines() == [
+        f"A ({ga}): No translation table for 1 CDS. Assuming table 11.",
+        f"B ({gb}): No translation table for 1 CDS. Assuming table 11.",
+    ]
+    path = tmp_path / "out.gff"
+    fields = [line.split("\t")[8] for line in path.read_text().splitlines() if not line.startswith("#")]
+    assert fields == ["ID=parent", "ID=a;Parent=parent;transl_table=4", "ID=b;transl_table=25", ".", "ID=c"]
+    genes = ex.read_gff(path, {"A__c1": 9, "A__c2": 9, "B__c1": 9})
+    assert [g.table for g in genes["A__c1"]] == [4, 25]
+    assert cat.translate("ATGTGATAA", genes["A__c1"][0].table) == "MW"
+    assert genes["A__c2"][0].table == 11  # no metadata for this contig
+    assert genes["B__c1"][0].table == 11  # same original name, different assembly
+
+
+def test_model_translation_table_without_attributes(tmp_path, capsys):
+    fa = write(tmp_path / "a.fa", ">c1\nATGTGATAA\n>c2\nATGTGATAA\n")
+    gff = write(tmp_path / "a.gff", (
+        '# Sequence Data: seqnum=1;seqlen=9;seqhdr="c1"\n'
+        '# Model Data: version=Prodigal.v2.6.3;transl_table=4;\n'
+        "c1\tx\tCDS\t1\t9\t.\t+\t0\t.\n"
+        "c1\tx\tCDS\t1\t9\t.\t-\t0\tID=y;transl_table=.;partial=00\n"
+        '# Sequence Data: seqnum=2;seqlen=9;seqhdr="c2"\n'
+        '# Model Data: version=Prodigal.v2.6.3;transl_table=11;\n'
+        "c2\tx\tCDS\t1\t9\t.\t+\t0\tID=x\n"
+    ))
+    assert pa.prepare([("A", fa, gff)], str(tmp_path / "out")) == []
+    assert capsys.readouterr().out == ""
+    assert (tmp_path / "out.gff").read_text().splitlines()[1:] == [
+        "c1\tx\tCDS\t1\t9\t.\t+\t0\ttransl_table=4",
+        "c1\tx\tCDS\t1\t9\t.\t-\t0\tID=y;transl_table=4;partial=00",
+        "c2\tx\tCDS\t1\t9\t.\t+\t0\tID=x;transl_table=11",
+    ]
+
+
 def test_same_sample_twice_gets_unique_labels(tmp_path):
     a = write(tmp_path / "a.fa", ">c1\nAC\n")
     b = write(tmp_path / "b.fa", ">c1\nGT\n")

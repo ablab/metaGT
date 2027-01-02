@@ -97,6 +97,9 @@ workflow ASSEMBLY {
         SPADES_METAG.out.scaffolds.map { meta, fa -> [groupMeta.call(meta), [meta.group], [fa], []] }
             .mix(ch_provided.metag.map { _type, meta, samples, asms, gffs -> [meta, samples, asms, gffs] })
     )
+    PREPARE_METAG.out.warnings.subscribe { meta, messages ->
+        messages.readLines().each { message -> log.warn("Group '${meta.id}': ${message}") }
+    }
 
     //
     // Gene calling on metagenome assemblies without a provided GFF (pyrodigal -p meta, plan D3)
